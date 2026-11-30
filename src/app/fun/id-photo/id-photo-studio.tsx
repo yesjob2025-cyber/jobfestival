@@ -1,7 +1,7 @@
 "use client";
 
 import { useFunDone } from "@/components/fun/mode";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CameraBox } from "@/components/fun/camera-box";
 import { QrSend } from "@/components/fun/qr-send";
 import { Options, RestartButton, Spinner, Title } from "@/components/fun/ui";
@@ -232,12 +232,40 @@ function Editor(props: {
     }
   }
   const set = <K extends keyof IdOptions>(k: K, v: IdOptions[K]) => props.setOpts({ ...opts, [k]: v });
+  const clampAdj = (a: IdAdjust): IdAdjust => ({
+    zoom: Math.min(1.5, Math.max(0.7, a.zoom)),
+    outfitX: Math.min(0.25, Math.max(-0.25, a.outfitX)),
+    outfitY: Math.min(0.15, Math.max(-0.15, a.outfitY)),
+    outfitScale: Math.min(1.6, Math.max(0.6, a.outfitScale)),
+  });
   const nudge = (d: Partial<IdAdjust>) =>
-    props.setAdj({
-      zoom: Math.min(1.5, Math.max(0.7, adj.zoom * (d.zoom ?? 1))),
-      outfitY: Math.min(0.15, Math.max(-0.15, adj.outfitY + (d.outfitY ?? 0))),
-      outfitScale: Math.min(1.6, Math.max(0.6, adj.outfitScale * (d.outfitScale ?? 1))),
-    });
+    props.setAdj(
+      clampAdj({
+        zoom: adj.zoom * (d.zoom ?? 1),
+        outfitX: adj.outfitX + (d.outfitX ?? 0),
+        outfitY: adj.outfitY + (d.outfitY ?? 0),
+        outfitScale: adj.outfitScale * (d.outfitScale ?? 1),
+      }),
+    );
+  // 미리보기에서 옷을 손가락(마우스)으로 끌어 옮기기 — 명함 소품처럼
+  const drag = useRef<{ x: number; y: number; w: number; h: number; adj: IdAdjust } | null>(null);
+  const canDrag = !usingAi;
+  const onDown = (e: React.PointerEvent<HTMLImageElement>) => {
+    if (!canDrag) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
+    const r = e.currentTarget.getBoundingClientRect();
+    drag.current = { x: e.clientX, y: e.clientY, w: r.width, h: r.height, adj };
+  };
+  const onMove = (e: React.PointerEvent<HTMLImageElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    props.setAdj(clampAdj({ ...d.adj, outfitX: d.adj.outfitX + (e.clientX - d.x) / d.w, outfitY: d.adj.outfitY + (e.clientY - d.y) / d.h }));
+  };
+  const onUp = () => {
+    drag.current = null;
+  };
 
   useEffect(() => {
     setUrl(renderIdPhoto(prepared.photo, prepared.geom, opts, adj, 0.5, layer).toDataURL("image/jpeg", 0.9));
@@ -251,7 +279,19 @@ function Editor(props: {
       <div className="mx-auto grid max-w-5xl items-start gap-8 md:grid-cols-[minmax(0,340px)_1fr]">
         <div className="md:sticky md:top-20">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {url && <img src={url} alt="이력서 사진 미리보기" className="w-full rounded-2xl border-4 border-white shadow-2xl" />}
+          {url && (
+            <img
+              src={url}
+              alt="이력서 사진 미리보기"
+              draggable={false}
+              onPointerDown={onDown}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerCancel={onUp}
+              className={`w-full select-none rounded-2xl border-4 border-white shadow-2xl ${canDrag ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+            />
+          )}
+          {canDrag && <p className="mt-2 text-center text-xs font-bold text-ink-muted">👆 사진을 끌면 옷을 위 · 아래 · 좌우로 옮길 수 있어요</p>}
           {!prepared.cutout && <p className="mt-2 text-sm font-bold text-[#C0392B]">배경을 지우지 못했어요. 다시 찍어 주세요.</p>}
           {!prepared.faceFound && <p className="mt-2 text-sm font-bold text-[#8A6A00]">얼굴을 찾지 못했어요. 정면으로 다시 찍으면 더 잘 맞아요.</p>}
           <div className="mt-4 grid grid-cols-3 gap-2">
@@ -263,6 +303,9 @@ function Editor(props: {
                 <button type="button" className={btn} onClick={() => nudge({ outfitY: -0.01 })}>👔 옷 위로</button>
                 <button type="button" className={btn} onClick={() => nudge({ outfitY: 0.01 })}>👔 옷 아래로</button>
                 <button type="button" className={btn} onClick={() => nudge({ outfitScale: 1.05 })}>👔 옷 크게</button>
+                <button type="button" className={btn} onClick={() => nudge({ outfitX: -0.01 })}>◀ 옷 왼쪽</button>
+                <button type="button" className={btn} onClick={() => nudge({ outfitX: 0.01 })}>▶ 옷 오른쪽</button>
+                <button type="button" className={btn} onClick={() => nudge({ outfitScale: 1 / 1.05 })}>👔 옷 작게</button>
               </>
             )}
           </div>

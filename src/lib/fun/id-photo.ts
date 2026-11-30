@@ -54,13 +54,14 @@ export interface IdOptions {
 export interface IdAdjust {
   /** 얼굴 크기 배율 */
   zoom: number;
-  /** 옷 위치 · 크기 */
+  /** 옷 위치 (사진 폭 · 높이 대비) · 크기 */
+  outfitX: number;
   outfitY: number;
   outfitScale: number;
 }
 
 export const DEFAULT_ID_OPTIONS: IdOptions = { outfit: "suitTie", suit: "navy", tie: "navy", bg: "sky", bright: false };
-export const DEFAULT_ADJUST: IdAdjust = { zoom: 1, outfitY: 0, outfitScale: 1 };
+export const DEFAULT_ADJUST: IdAdjust = { zoom: 1, outfitX: 0, outfitY: 0, outfitScale: 1 };
 
 /**
  * 실사 정장 사진 템플릿 (public/fun/suits/suits.json 에 등록 — 규격은 public/fun/suits/README.md)
@@ -174,7 +175,7 @@ export function renderIdPhoto(
 
   // 정장 — 목 아래 (얼굴 폭 기준)
   const faceW = geom.width * S * k * adj.outfitScale;
-  const neckX = dx + geom.cx * S * k;
+  const neckX = dx + geom.cx * S * k + adj.outfitX * ID_W;
   const neckY = dy + chin * S * k + faceW * 0.1 + adj.outfitY * ID_H;
   if (layer.kind === "drawn") drawOutfit(ctx, neckX, neckY, faceW, o);
   if (layer.kind === "template") {
