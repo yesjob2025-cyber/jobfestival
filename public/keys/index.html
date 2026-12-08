@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>건반 도우미 — 생활성가 반주 연습</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#5B3FA8">
+<meta name="description" content="밴드 건반 반주 연습 — 코드 보이싱·주법 추천과 멜로디 합주">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="건반 도우미">
+<style>
+:root{
+  --paper:#F3F1F6;
+  --paper-2:#FAF9FC;
+  --ink:#241C38;
+  --ink-soft:#5B5372;
+  --ink-faint:#9A93AE;
+  --ditto:#5B3FA8;
+  --ditto-soft:#CFC4EC;
+  --ditto-wash:#EDE8F8;
+  --gold:#B8862B;
+  --gold-wash:#F7EDD6;
+  --rule:#D9D3E6;
+  --lh:#3E7C8C;
+  --lh-wash:#DDEDF1;
+  --mel:#C2416B;
+  --mel-wash:#FBDDE7;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"IBM Plex Sans KR",-apple-system,BlinkMacSystemFont,sans-serif;
+  font-weight:300;
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:96px;
+}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+.mono{font-family:"IBM Plex Mono",monospace}
+
+/* ── 성가집 머리 ───────────────────────── */
+.hymnal{padding:34px 0 20px;border-bottom:1.5px solid var(--ink);position:relative}
+.hymnal .eyebrow{font-size:11px;letter-spacing:.22em;color:var(--ditto);text-transform:uppercase;font-weight:500;margin:0 0 10px}
+.hymnal h1{
+  font-family:"Gowun Batang",serif;font-weight:700;
+  font-size:clamp(30px,8vw,46px);line-height:1.15;margin:0;letter-spacing:-.01em;
+  padding-right:76px;
+}
+.hymnal .no{
+  position:absolute;top:28px;right:0;
+  font-family:"Gowun Batang",serif;font-weight:700;
+  font-size:clamp(44px,13vw,66px);line-height:1;color:var(--ditto);
+}
+.hymnal .meta{margin:12px 0 0;font-size:13px;color:var(--ink-soft);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.hymnal .meta b{font-weight:500;color:var(--ink)}
+
+/* ── 보관함 ───────────────────────────── */
+.songbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:12px 0 0}
+.songbar select{flex:1 1 150px;min-width:0;background:var(--paper-2);font-size:13px}
+.songbar button{
+  font:inherit;font-size:12.5px;padding:6px 11px;border-radius:8px;cursor:pointer;white-space:nowrap;
+  background:var(--paper-2);border:1px solid var(--rule);color:var(--ink-soft);
+}
+.songbar button:hover{border-color:var(--ditto-soft);color:var(--ditto)}
+.songbar .sb-main{background:var(--ditto);border-color:var(--ditto);color:#fff;font-weight:500}
+.songbar .sb-main:hover{background:#4B3190;color:#fff}
+.songbar .sb-msg{flex:1 1 100%;font-size:11.5px;color:var(--ditto);min-height:15px;line-height:1.4}
+.info{display:grid;grid-template-columns:1fr 70px;gap:7px;margin-top:12px}
+.info input{
+  font:inherit;font-size:13px;padding:8px 10px;border-radius:8px;min-width:0;
+  background:var(--paper-2);border:1px solid var(--rule);color:var(--ink);
+}
+.info input:nth-child(3){grid-column:1/-1}
+
+/* ── 컨트롤 ───────────────────────────── */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
+.ctl{display:flex;align-items:center;gap:8px;background:var(--paper-2);border:1px solid var(--rule);border-radius:var(--r);padding:6px 10px}
+.ctl label{font-size:11px;letter-spacing:.1em;color:var(--ink-faint);font-weight:500}
+.step{
+  width:28px;height:28px;border:none;border-radius:7px;background:var(--ditto-wash);color:var(--ditto);
+  font-size:16px;font-weight:600;cursor:pointer;line-height:1;display:grid;place-items:center;
+}
+.step:hover{background:var(--ditto-soft)}
+.step:active{transform:scale(.94)}
+.keyval{font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:600;min-width:44px;text-align:center}
+input[type=range]{accent-color:var(--ditto);width:104px}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
+
+/* ── 시그니처: 손 ─────────────────────── */
+.hand{
+  position:sticky;top:0;z-index:20;
+  background:var(--paper);
+  box-shadow:0 6px 10px -6px rgba(36,28,56,.13);
+  padding:14px 0 12px;margin-top:2px;
+}
+.hand-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px;min-height:30px}
+.now-chord{font-family:"IBM Plex Mono",monospace;font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.now-chord .sup{font-size:.62em;vertical-align:super;letter-spacing:0}
+.now-hint{font-size:12.5px;color:var(--ink-soft);text-align:right;flex:1;line-height:1.4}
+.now-hint em{font-style:normal;color:var(--gold);font-weight:600}
+.now-ly{
+  font-family:"Gowun Batang",serif;font-size:19px;line-height:1.4;
+  color:var(--ink);min-height:27px;margin:-2px 0 8px;letter-spacing:-.01em;
+}
+.now-ly:empty{min-height:0;margin:0}
+.now-ly span{color:var(--ink-faint)}
+.now-ly b{font-weight:700;color:var(--ditto)}
+.kbd-box{background:var(--paper-2);border:1px solid var(--rule);border-radius:var(--r);padding:9px 8px 8px;box-shadow:0 1px 0 var(--rule)}
+svg.kbd{display:block;width:100%;height:auto}
+.legend{display:flex;gap:6px 13px;margin-top:7px;font-size:10.5px;color:var(--ink-soft);flex-wrap:wrap;padding:0 2px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* ── 섹션 ─────────────────────────────── */
+.sec{border-top:1px solid var(--rule);padding:20px 0 4px}
+.sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.sec-name{font-family:"Gowun Batang",serif;font-size:21px;font-weight:700}
+.sec-bars{font-size:11px;color:var(--ink-faint);letter-spacing:.08em}
+.sec-head .spacer{flex:1}
+select{
+  font-family:inherit;font-size:13px;font-weight:400;color:var(--ink);
+  background:var(--paper-2);border:1px solid var(--rule);border-radius:8px;padding:6px 9px;cursor:pointer;
+}
+.play{
+  border:none;border-radius:8px;background:var(--ditto);color:#fff;
+  font-family:inherit;font-size:13px;font-weight:500;padding:7px 15px;cursor:pointer;white-space:nowrap;
+}
+.play:hover{background:#4B3190}
+.play.on{background:var(--gold)}
+.howto{font-size:13.5px;color:var(--ink-soft);margin:8px 0 14px;line-height:1.6}
+.howto b{color:var(--ink);font-weight:500}
+
+/* ── 마디 격자 ────────────────────────── */
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+@media(max-width:520px){.bars{grid-template-columns:repeat(2,1fr)}}
+.bar{
+  background:var(--paper-2);border:1px solid var(--rule);border-left:2.5px solid var(--ditto-soft);
+  border-radius:0 8px 8px 0;padding:8px 9px 9px;min-height:62px;
+  transition:background .12s,border-color .12s;
+}
+.bar.live{background:var(--ditto-wash);border-left-color:var(--ditto)}
+.bar.pt{border-left-color:var(--gold);background:#FFFDF8}
+.bar.pt.live{background:var(--ditto-wash)}
+.bar .n{font-family:"IBM Plex Mono",monospace;font-size:9.5px;color:var(--ink-faint);letter-spacing:.06em}
+.bar .n .ov{color:var(--gold);font-weight:600;letter-spacing:0}
+.pt-why{font-size:10.5px;color:var(--gold);line-height:1.4;margin-top:5px;word-break:keep-all}
+.barctl{display:flex;gap:4px;margin-top:6px;align-items:center}
+.barctl select{
+  flex:1;min-width:0;font-size:11px;padding:3px 4px;border-radius:6px;
+  background:#fff;border:1px solid var(--rule);color:var(--ink-soft);
+}
+.barctl .octb{
+  flex:0 0 auto;font:inherit;font-size:10px;font-weight:600;letter-spacing:.02em;
+  padding:3px 6px;border-radius:6px;cursor:pointer;
+  background:#fff;border:1px solid var(--rule);color:var(--ink-faint);
+}
+.barctl .octb.on{background:var(--gold-wash);border-color:var(--gold);color:var(--gold)}
+.bar .ch{display:flex;gap:9px;flex-wrap:wrap;margin-top:2px}
+.bar .ch span{font-family:"IBM Plex Mono",monospace;font-size:15.5px;font-weight:600;letter-spacing:-.02em}
+.bar .ch span .sup{font-size:.62em;vertical-align:super}
+.bar .ch span.res{color:var(--gold)}
+.bar .ly{font-family:"Gowun Batang",serif;font-size:12.5px;color:var(--ink-soft);line-height:1.45;margin-top:3px;word-break:keep-all}
+.bar .ly:empty{display:none}
+.bar .mel{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--mel);line-height:1.4;margin-top:3px;letter-spacing:.02em;word-break:break-all}
+.bar .mel:empty{display:none}
+.grid8{display:flex;gap:2.5px;margin-top:7px}
+.grid8 i{flex:1;height:5px;border-radius:2px;background:var(--rule)}
+.grid8 i.hit{background:var(--ditto)}
+.grid8 i.acc{background:var(--gold)}
+.grid8 i.beat{background:var(--ditto-soft)}
+.grid8 i.now{box-shadow:0 0 0 2px var(--gold)}
+
+/* ── 반주 설정 ────────────────────────── */
+.settings{
+  background:var(--ditto-wash);border-radius:var(--r);padding:12px 13px 11px;margin:14px 0 2px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:9px 11px;
+}
+.set{display:flex;flex-direction:column;gap:3px;min-width:0}
+.set label{font-size:10.5px;letter-spacing:.13em;color:var(--ditto);font-weight:600}
+.set select{width:100%;background:#fff;border-color:var(--ditto-soft)}
+.set input[type=range]{width:100%;margin:7px 0 0}
+.set-note{grid-column:1/-1;margin:2px 0 0;font-size:12px;color:var(--ink-soft);line-height:1.55}
+.set-note span{display:block;padding-left:11px;position:relative;margin-bottom:3px}
+.set-note span::before{content:"·";position:absolute;left:2px;color:var(--ditto)}
+.set-note span:last-child{margin-bottom:0}
+.set-warn{
+  grid-column:1/-1;margin:1px 0 0;font-size:12px;color:#8A5A12;line-height:1.55;
+  background:var(--gold-wash);border-radius:7px;padding:7px 9px;
+}
+.reco{
+  grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  border-top:1px solid var(--ditto-soft);margin-top:3px;padding-top:9px;
+}
+.reco button{
+  border:none;border-radius:8px;background:var(--ditto);color:#fff;
+  font:inherit;font-size:13px;font-weight:500;padding:7px 14px;cursor:pointer;white-space:nowrap;
+}
+.reco button:hover{background:#4B3190}
+.reco .why{font-size:12px;color:var(--ink-soft);flex:1;min-width:160px;line-height:1.5}
+.sec-why{
+  font-size:12px;color:var(--ditto);background:var(--ditto-wash);
+  border-radius:7px;padding:6px 9px;margin:0 0 9px;line-height:1.5;
+}
+
+/* ── 코드 사전 ────────────────────────── */
+.dict{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;margin-top:12px}
+.card{background:var(--paper-2);border:1px solid var(--rule);border-radius:var(--r);padding:9px 10px 7px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.card:hover{border-color:var(--ditto-soft);background:#fff}
+.card .cn{font-family:"IBM Plex Mono",monospace;font-size:16px;font-weight:600}
+.card .cn .sup{font-size:.62em;vertical-align:super}
+.card .cd{font-size:11px;color:var(--ink-soft);font-family:"IBM Plex Mono",monospace;letter-spacing:.02em;margin-top:1px}
+
+/* ── 팁 ───────────────────────────────── */
+.tip{background:var(--gold-wash);border-radius:var(--r);padding:14px 16px;margin:18px 0 0;font-size:13.5px;line-height:1.7}
+.tip h3{font-family:"Gowun Batang",serif;font-size:16px;margin:0 0 6px;font-weight:700}
+.tip p{margin:0 0 8px}.tip p:last-child{margin:0}
+.tip .mono{font-weight:500}
+
+/* ── 편집 ─────────────────────────────── */
+details{border-top:1px solid var(--rule);margin-top:24px;padding-top:16px}
+summary{cursor:pointer;font-size:13px;color:var(--ditto);font-weight:500;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋ ";font-weight:400}
+details[open] summary::before{content:"− "}
+textarea{
+  width:100%;min-height:200px;margin-top:12px;padding:13px;
+  font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.9;
+  background:var(--paper-2);border:1px solid var(--rule);border-radius:var(--r);color:var(--ink);resize:vertical;
+}
+.hlp{font-size:12px;color:var(--ink-soft);margin:10px 0 0;line-height:1.7}
+.hlp code{background:var(--ditto-wash);padding:1px 5px;border-radius:4px;font-family:"IBM Plex Mono",monospace;font-size:11.5px}
+.apply{margin-top:10px;border:none;border-radius:8px;background:var(--ink);color:#fff;font:inherit;font-size:13px;padding:8px 16px;cursor:pointer}
+
+/* ── 하단 바 ──────────────────────────── */
+.dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  background:rgba(250,249,252,.94);backdrop-filter:blur(12px);
+  border-top:1px solid var(--rule);padding:10px 18px calc(10px + env(safe-area-inset-bottom));
+}
+.dock-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.dock .play{padding:10px 20px;font-size:14px;flex-shrink:0}
+.dock .st{font-size:12px;color:var(--ink-soft);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer{font-size:11.5px;color:var(--ink-faint);padding:22px 0 8px;line-height:1.7;border-top:1px solid var(--rule);margin-top:26px}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="hymnal">
+    <p class="eyebrow">생활성가 · 건반 파트</p>
+    <div class="no mono" id="hNo">73</div>
+    <h1 id="hTitle">내 뒤를 따라오려면</h1>
+    <p class="meta"><span id="hWriter">이용현</span><span>·</span><span id="mKey"><b>C</b>장조</span><span>·</span><span id="mMeter">4/4</span><span>·</span><span id="mBars">27마디</span></p>
+  </header>
+
+  <div class="songbar">
+    <select id="songPick" aria-label="보관함"></select>
+    <button id="songSave" class="sb-main">저장</button>
+    <button id="songNew">새 곡</button>
+    <button id="songDel">삭제</button>
+    <span class="sb-msg" id="songMsg"></span>
+  </div>
+
+  <div class="controls">
+    <div class="ctl">
+      <label>조옮김</label>
+      <button class="step" id="down" aria-label="반음 내리기">−</button>
+      <span class="keyval" id="keyName">C</span>
+      <button class="step" id="up" aria-label="반음 올리기">＋</button>
+    </div>
+    <div class="ctl">
+      <label>템포</label>
+      <input type="range" id="tempo" min="52" max="132" value="74">
+      <span class="keyval mono" id="tempoVal">74</span>
+    </div>
+  </div>
+
+  <div class="settings">
+    <div class="set"><label for="sBand">합주 상황</label><select id="sBand"></select></div>
+    <div class="set"><label for="sMeter">박자</label><select id="sMeter"></select></div>
+    <div class="set"><label for="sTone">음색</label><select id="sTone"></select></div>
+    <div class="set"><label for="sLh">왼손</label><select id="sLh"></select></div>
+    <div class="set"><label for="sRh">화음 두께</label><select id="sRh"></select></div>
+    <div class="set"><label for="sLayer">겹쳐 깔기</label><select id="sLayer"></select></div>
+    <div class="set"><label for="sRev">울림</label><input type="range" id="sRev" min="0" max="100" value="36"></div>
+    <div class="set"><label for="sMel">멜로디</label><select id="sMel"></select></div>
+    <div class="set"><label for="sMelVol">멜로디 크기</label><input type="range" id="sMelVol" min="0" max="100" value="62"></div>
+    <p class="set-note" id="setNote"></p>
+    <p class="set-warn" id="setWarn" style="display:none"></p>
+    <div class="reco">
+      <button id="recoBtn">✦ 이 악보에 맞는 반주 추천</button>
+      <span class="why" id="recoWhy">섹션마다 어떤 주법이 맞는지 골라줍니다. 멜로디를 넣으면 음표 밀도까지 보고 고릅니다.</span>
+    </div>
+  </div>
+
+  <!-- 시그니처 -->
+  <section class="hand">
+    <div class="hand-top">
+      <div class="now-chord mono" id="nowChord">C</div>
+      <div class="now-hint" id="nowHint">아무 코드나 눌러보세요</div>
+    </div>
+    <div class="now-ly" id="nowLy"></div>
+    <div class="kbd-box"><svg class="kbd" id="kbd" viewBox="0 0 700 152" preserveAspectRatio="xMidYMid meet"></svg></div>
+    <div class="legend">
+      <span><i style="background:var(--lh)"></i><span id="lgLh">왼손</span></span>
+      <span><i style="background:var(--ditto)"></i>그대로</span>
+      <span><i style="background:var(--gold)"></i>움직이는 손가락</span>
+      <span><i style="background:var(--mel)"></i>노래 음</span>
+    </div>
+  </section>
+
+  <div id="sections"></div>
+
+  <section class="sec">
+    <div class="sec-head"><h2 class="sec-name">이 곡에 나오는 코드</h2></div>
+    <p class="howto">눌러보면 짚는 자리와 소리가 나옵니다.</p>
+    <div class="dict" id="dict"></div>
+  </section>
+
+  <div class="tip" id="tip"></div>
+
+  <details id="chartBox">
+    <summary>곡 바꾸기 — 코드 · 가사 넣기</summary>
+    <div class="info">
+      <input id="iTitle" placeholder="곡 제목" spellcheck="false">
+      <input id="iNo" placeholder="번호" spellcheck="false">
+      <input id="iWriter" placeholder="작사·작곡 (선택)" spellcheck="false">
+    </div>
+    <textarea id="chart" spellcheck="false"></textarea>
+    <p class="hlp">
+      <b>가사를 넣으려면</b> 코드를 대괄호에 넣어 가사 사이에 끼워 씁니다. 마디는 <code>|</code> 로 나눕니다.<br>
+      <code>[C]첫마디 가사 | [Dm7]둘째마디 가사 | [G7sus4]셋째 [G7]마디</code><br><br>
+      가사 없이 코드만 쓰려면 지금처럼 <code>C | Dm7 | G7sus4 G7</code> 로 쓰면 됩니다. 두 방식을 곡 안에서 섞어 써도 됩니다.<br><br>
+      <code>[섹션이름]</code> 은 줄 전체가 대괄호일 때만 단락 제목으로 읽습니다.<br>
+      쓸 수 있는 코드: <code>C</code> <code>Am</code> <code>C7</code> <code>Dm7</code> <code>CM7</code> <code>Csus4</code> <code>G7sus4</code> <code>Cadd9</code> <code>C6</code> <code>Cdim</code> <code>C/E</code>
+    </p>
+    <button class="apply" id="apply">바꾼 내용 반영</button>
+  </details>
+
+  <details id="melBox">
+    <summary>멜로디 넣기 — 악보 보고 계이름으로</summary>
+    <textarea id="melody" spellcheck="false" placeholder="도- 레- 미- 파- | 솔--- 미--- | 라- 솔- 미- 레- | 도-------"></textarea>
+    <p class="hlp">
+      악보의 음을 <b>계이름으로 치고, 길이만큼 <code>-</code> 를 붙입니다.</b> 마디는 <code>|</code> 로 나눕니다.<br>
+      <code>도</code> = 8분음표 한 칸 · <code>도-</code> = 4분음표 · <code>도---</code> = 2분음표 · <code>도-------</code> = 온음표<br>
+      쉼표는 <code>0</code>, 그것도 길이만큼 <code>0-</code> 처럼 늘립니다.<br><br>
+      <b>높은 음</b>은 <code>도^</code>, <b>낮은 음</b>은 <code>도v</code> (여러 번 붙여도 됩니다).
+      <code>도#</code> <code>시b</code> 처럼 반음도 됩니다. <code>C D E</code> 같은 영어 음이름도 받습니다.<br>
+      길이를 숫자로 써도 됩니다 — <code>도:4</code> 는 <code>도---</code> 와 같습니다.<br><br>
+      한 마디에 칸 수가 모자라면 쉼표로 채우고, 넘치면 잘라냅니다. 마디 수는 위 코드와 순서대로 맞춰집니다.<br>
+      조옮김을 하면 멜로디도 같이 따라갑니다.
+    </p>
+    <button class="apply" id="applyMel">멜로디 반영</button>
+    <button class="apply" id="demoMel" style="background:var(--ditto);margin-left:6px">형식 예시 넣어보기</button>
+  </details>
+
+  <details id="backupBox">
+    <summary>보관함 백업 — 내보내기 / 가져오기</summary>
+    <p class="hlp">
+      보관함은 이 브라우저 안에만 저장됩니다. 앱을 지우거나 다른 기기에서 열면 없어져요.
+      아래 글자를 통째로 복사해 메모 앱에 붙여두면 그게 백업입니다. 되살릴 땐 다시 붙여넣고 가져오기를 누르세요.
+    </p>
+    <textarea id="backup" spellcheck="false" style="min-height:120px"></textarea>
+    <button class="apply" id="bkOut">지금 내용 꺼내기</button>
+    <button class="apply" id="bkIn" style="background:var(--ditto);margin-left:6px">가져오기</button>
+  </details>
+
+  <div class="tip" style="background:var(--ditto-wash)">
+    <h3>밴드에서 풍성하게 들리는 법</h3>
+    <p>먼저 솔직한 이야기부터. <b>들으시는 그 풍성함은 건반 혼자 만든 게 아닙니다.</b>
+    베이스·기타·드럼이 합쳐진 소리에 공간의 울림과 PA가 더해진 겁니다.
+    건반 하나만 떼어 들으면 어느 연주자든 생각보다 단출해요. 혼자 그 소리를 내려고 많이 치면 합주가 탁해지기만 합니다.</p>
+    <p><b>1. 길게 끄는 소리 — 이게 밴드에서 건반의 진짜 일입니다.</b>
+    기타는 뜯으면 소리가 줄어들고 드럼은 때리면 사라집니다. <b>코드를 몇 초씩 붙잡아 깔 수 있는 건 건반뿐</b>이에요.
+    그 빈 공간이 메워지면 밴드 전체가 두꺼워집니다. 설정의 <b>겹쳐 깔기</b>를 껐다 켜보세요 — 음은 하나도 안 늘었는데 달라집니다.</p>
+    <p><b>2. 9도 한 음.</b> <span class="mono">C</span> 에 레를 얹으면 <span class="mono">Cadd9</span>.
+    요즘 찬양 건반 소리의 정체가 대부분 이겁니다. 음을 늘리는 게 아니라 <b>색을 바꾸는</b> 거라 밴드에서도 안 부딪힙니다.</p>
+    <p><b>3. 왼손은 거의 쉬세요.</b> 베이스가 이미 루트를 치고 있습니다.
+    왼손으로 옥타브를 받치면 두꺼워지는 게 아니라 <b>베이스와 뭉개집니다</b>. 저음은 베이스에게 넘기세요.</p>
+    <p><b>4. 안 치는 자리를 만드세요.</b> 8비트로 계속 채우는 것보다 <b>2·4박에만</b> 얹는 게 훨씬 프로처럼 들립니다.
+    드럼이 치는 자리에 같이 얹으면 밴드가 하나로 뭉치고, 그 사이 빈 곳에서 다른 악기가 들립니다.</p>
+    <p><b>5. 울림과 페달.</b> 잔향이 없으면 아무리 잘 쳐도 메마릅니다. 실제로 칠 땐 페달을 밟고 코드마다 바꿔 밟으세요.</p>
+  </div>
+
+  <footer>
+    악보에서 코드 진행만 가져왔습니다. 가사와 멜로디는 저작권이 있어 제가 옮겨 담지 않았습니다 — 직접 넣어 쓰세요.<br>
+    보이싱은 밴드 기준입니다 — 베이스가 루트를 잡아주니 왼손은 최소한으로만 씁니다.
+  </footer>
+</div>
+
+<div class="dock"><div class="dock-in">
+  <button class="play" id="soundOn" style="background:var(--gold)">🔊 소리 테스트</button>
+  <button class="play" id="playAll">▶ 처음부터</button>
+  <span class="st" id="status">소리 테스트를 먼저 눌러보세요</span>
+</div></div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   1. 코드 해석
+   ════════════════════════════════════════════════ */
+const SHARP=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const FLAT =["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+const PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+
+// 성질별: full=구성음, rh=오른손이 잡을 음 (7화음은 루트 생략 — 베이스가 잡아줌)
+const QUAL={
+  "":      {full:[0,4,7],       rh:[0,4,7],    label:"장3화음"},
+  "m":     {full:[0,3,7],       rh:[0,3,7],    label:"단3화음"},
+  "7":     {full:[0,4,7,10],    rh:[4,7,10],   label:"속7화음"},
+  "m7":    {full:[0,3,7,10],    rh:[3,7,10],   label:"단7화음"},
+  "M7":    {full:[0,4,7,11],    rh:[4,7,11],   label:"장7화음"},
+  "sus4":  {full:[0,5,7],       rh:[0,5,7],    label:"서스펜디드"},
+  "7sus4": {full:[0,5,7,10],    rh:[5,7,10],   label:"서스 7화음"},
+  "6":     {full:[0,4,7,9],     rh:[4,7,9],    label:"6화음"},
+  "m6":    {full:[0,3,7,9],     rh:[3,7,9],    label:"단6화음"},
+  "add9":  {full:[0,2,4,7],     rh:[2,4,7],    label:"애드나인"},
+  "sus2":  {full:[0,2,7],       rh:[0,2,7],    label:"서스투"},
+  "dim":   {full:[0,3,6],       rh:[0,3,6],    label:"감3화음"},
+  "m7b5":  {full:[0,3,6,10],    rh:[3,6,10],   label:"반감7화음"},
+  "aug":   {full:[0,4,8],       rh:[0,4,8],    label:"증3화음"}
+};
+const ALIAS={maj7:"M7",Maj7:"M7",ma7:"M7",Δ:"M7","-7":"m7",min7:"m7",sus:"sus4",
+  "7sus":"7sus4",dim7:"dim","°":"dim","ø":"m7b5",add2:"add9","2":"sus2","9":"7"};
+
+function parseChord(txt){
+  const m=/^([A-G])([#b]?)([^/]*)(?:\/([A-G][#b]?))?$/.exec(txt.trim());
+  if(!m) return null;
+  let root=PC[m[1]]+(m[2]==="#"?1:m[2]==="b"?-1:0);
+  root=((root%12)+12)%12;
+  let q=m[3].trim(); if(ALIAS[q]!==undefined)q=ALIAS[q];
+  if(QUAL[q]===undefined) q="";
+  let bass=root;
+  if(m[4]){const b=/^([A-G])([#b]?)$/.exec(m[4]); if(b) bass=(((PC[b[1]]+(b[2]==="#"?1:b[2]==="b"?-1:0))%12)+12)%12;}
+  return {root,q,bass,text:txt.trim()};
+}
+const noteName=(mid,flat)=>(flat?FLAT:SHARP)[((mid%12)+12)%12];
+function chordLabel(c,shift){
+  const r=noteName(c.root+shift, useFlat(shift));
+  let s=r+c.q.replace("M7","M7");
+  if(c.bass!==c.root) s+="/"+noteName(c.bass+shift,useFlat(shift));
+  return s;
+}
+function chordHTML(c,shift){
+  const lbl=chordLabel(c,shift);
+  return lbl.replace(/(M7|m7b5|7sus4|sus4|sus2|add9|m7|m6|dim|aug|m|7|6)/,
+    (x)=> x==="m"||x==="m7"||x==="m6"||x==="m7b5"
+      ? "m<span class='sup'>"+x.slice(1)+"</span>"
+      : "<span class='sup'>"+x+"</span>");
+}
+const FLATKEYS=[1,3,5,8,10]; // Db Eb F Ab Bb 계열은 ♭ 표기
+function useFlat(shift){return FLATKEYS.includes(((shift%12)+12)%12);}
+
+/* ══════════════════════════════════════════════════
+   2. 보이싱 — 손이 제일 적게 움직이는 자리 고르기
+   ════════════════════════════════════════════════ */
+const RH_LO=59, RH_HI=79, CENTER=68;
+
+function voiceRH(c,shift,prev){
+  const pcs=[...new Set(QUAL[c.q].rh.map(i=>(((c.root+shift+i)%12)+12)%12))];
+  // 각 구성음이 놓일 수 있는 모든 옥타브 자리
+  const opts=pcs.map(pc=>{const a=[];for(let m=RH_LO;m<=RH_HI;m++) if(((m%12)+12)%12===pc)a.push(m);return a;});
+  let best=null,bestScore=1e9;
+  (function walk(i,cur){
+    if(i===opts.length){
+      const s=[...cur].sort((a,b)=>a-b);
+      const spread=s[s.length-1]-s[0];
+      if(spread>14) return;
+      let score=spread*0.9+Math.abs((s[0]+s[s.length-1])/2-CENTER)*1.1;
+      if(prev&&prev.length) for(const n of s) score+=Math.min(...prev.map(p=>Math.abs(p-n)))*2.6;
+      if(score<bestScore){bestScore=score;best=s;}
+      return;
+    }
+    for(const m of opts[i]) walk(i+1,[...cur,m]);
+  })(0,[]);
+  return best||pcs.map(p=>p+60);
+}
+function voiceLH(c,shift){
+  const pc=(((c.bass+shift)%12)+12)%12;
+  let best=null;
+  for(let m=38;m<=52;m++) if(((m%12)+12)%12===pc)
+    if(best===null||Math.abs(m-45)<Math.abs(best-45)) best=m;
+  return best;
+}
+// 이전 코드에서 실제로 움직인 음 찾기
+function movedNotes(prev,cur){
+  if(!prev||!prev.length) return {moved:cur.slice(),held:[],steps:[]};
+  const held=[],moved=[],steps=[];const pool=prev.slice();
+  for(const n of cur){
+    if(pool.includes(n)){held.push(n);pool.splice(pool.indexOf(n),1);}
+    else moved.push(n);
+  }
+  for(const n of moved){
+    let d=1e9;for(const p of pool) if(Math.abs(p-n)<Math.abs(d)) d=n-p;
+    steps.push(d);
+  }
+  return {moved,held,steps};
+}
+
+/* ══════════════════════════════════════════════════
+   3. 반주 방식 — 박자마다 다른 패턴 묶음
+   (rh/lh 는 한 마디를 steps칸으로 쪼갠 위치. sustain 은 박 단위 길이)
+   ════════════════════════════════════════════════ */
+const METERS={
+"4/4":{label:"4/4 · 보통 박자",steps:8,unit:.5,beatAt:[0,2,4,6],patterns:{
+  pad:{name:"패드 — 길게 깔기",rh:[0],lh:[0],sustain:4,acc:[],
+    how:"코드가 바뀔 때 한 번만 누르고 끝까지 붙잡습니다. 페달을 밟고 손을 얹어두세요. 노래를 방해하지 않는 게 목적이라 1절에 제일 좋습니다."},
+  half:{name:"2분음표 — 반박씩",rh:[0,4],lh:[0,4],sustain:2,acc:[0],
+    how:"한 마디를 반으로 나눠 두 번만 누릅니다. 패드는 너무 밋밋하고 4분음표는 부산할 때, 그 사이를 메웁니다."},
+  quarter:{name:"4분음표 — 또박또박",rh:[0,2,4,6],lh:[0,4],sustain:.9,acc:[0],
+    how:"박마다 한 번씩 눌렀다 뗍니다. 드럼이 없거나 회중 박이 흔들릴 때 건반이 박을 잡아주는 역할을 합니다."},
+  arp:{name:"아르페지오 — 오르내림",rh:"arp",lh:[0],sustain:.5,acc:[],
+    how:"오른손 세 음을 아래에서 위로 올렸다 내립니다. 페달은 코드마다 한 번씩 바꿔 밟으세요. 조용한데 허전하지 않아서 2절에 잘 맞습니다."},
+  arpup:{name:"아르페지오 — 계속 상행",rh:"arpup",lh:[0],sustain:.5,acc:[0],
+    how:"아래에서 위로만 계속 굴립니다. 오르내림보다 앞으로 밀리는 느낌이 있어서 인트로나 간주에 좋습니다."},
+  backbeat:{name:"뒷박 — 2·4박만",rh:[2,6],lh:[0,4],sustain:1.3,acc:[2,6],
+    how:"드럼 스네어가 치는 자리(2·4박)에만 화음을 얹습니다. 드럼과 베이스가 이미 있을 때 제일 안 부딪히는 방식입니다. 건반 초보가 밴드에서 제일 안전하게 쓸 수 있는 카드예요."},
+  broken:{name:"쿵짝 — 왼손 루트·5도",rh:[2,6],lh:[0,4],lhAlt:true,sustain:1.1,acc:[],
+    how:"왼손이 루트와 5도를 번갈아 밟고, 오른손은 그 사이를 채웁니다. 베이스가 없는 자리(연습, 반주만 할 때)에 쓰세요. 베이스가 있으면 부딪힙니다."},
+  eight:{name:"8비트 — 기본 컴핑",rh:[0,1,2,3,4,5,6,7],lh:[0,4],sustain:.45,acc:[0,4],
+    how:"8분음표로 계속 잘게 누릅니다. 생활성가 후렴의 기본입니다. 세게 치지 말고 손목 힘을 빼고 얕게, 첫 박과 셋째 박만 살짝 눌러주세요."},
+  push:{name:"당김 — 밀어주는 리듬",rh:[0,3,4,6],lh:[0,4],sustain:.8,acc:[3,6],
+    how:"박 사이를 당겨 칩니다. 후렴이 한 번 더 반복될 때 넣으면 곡이 앞으로 밀립니다. 당기는 자리(금색)를 조금 세게 치세요."},
+  full:{name:"두껍게 — 마지막 절",rh:[0,1,2,3,4,5,6,7],lh:[0,2,4,6],sustain:.5,acc:[0,2,4,6],
+    how:"왼손도 박마다 같이 눌러 소리를 채웁니다. 마지막 절이나 곡을 끝낼 때만 씁니다. 처음부터 이러면 뒤에 쓸 카드가 없어집니다."}
+}},
+"3/4":{label:"3/4 · 왈츠",steps:6,unit:.5,beatAt:[0,2,4],patterns:{
+  pad3:{name:"패드 — 길게 깔기",rh:[0],lh:[0],sustain:3,acc:[],
+    how:"세 박을 통째로 붙잡습니다. 3박 곡은 리듬을 잘게 치면 금방 촌스러워져서, 1절은 이렇게 깔고 가는 게 안전합니다."},
+  waltz:{name:"왈츠 — 쿵 짝 짝",rh:[2,4],lh:[0],sustain:.9,acc:[0],
+    how:"왼손이 첫 박에 루트를 밟고, 오른손이 2·3박에 화음을 얹습니다. 3박 곡의 교과서입니다. 첫 박을 살짝 무겁게 하면 박이 또렷해집니다."},
+  waltz8:{name:"왈츠 — 짝짝을 잘게",rh:[2,3,4,5],lh:[0],sustain:.5,acc:[2,4],
+    how:"2·3박을 8분음표로 쪼갭니다. 후렴에서 왈츠를 한 단계 밀어올릴 때 씁니다."},
+  arp3:{name:"아르페지오 — 3박",rh:"arpup",lh:[0],sustain:.5,acc:[0],
+    how:"세 박에 걸쳐 음을 하나씩 굴립니다. 3박 곡에서 제일 예쁘게 나오는 반주입니다."},
+  full3:{name:"두껍게 — 세 박 다",rh:[0,2,4],lh:[0,2,4],sustain:.9,acc:[0],
+    how:"세 박 모두 양손으로 누릅니다. 마지막 절이나 크게 부를 때만."}
+}},
+"6/8":{label:"6/8 · 흘러가는 박",steps:6,unit:1/3,beatAt:[0,3],patterns:{
+  pad68:{name:"패드 — 길게 깔기",rh:[0],lh:[0],sustain:2,acc:[],
+    how:"한 마디를 통째로 붙잡습니다. 6/8은 박이 이미 흘러가니 건반까지 흔들 필요가 없습니다."},
+  roll68:{name:"굴리기 — 6잇단",rh:[0,1,2,3,4,5],lh:[0,3],sustain:.4,acc:[0,3],
+    how:"여섯 칸을 고르게 굴립니다. 6/8 특유의 흘러가는 느낌이 여기서 나옵니다. 힘을 빼고 얕게 치세요."},
+  comp68:{name:"컴핑 — 강약 살려서",rh:[0,2,3,5],lh:[0,3],sustain:.6,acc:[0,3],
+    how:"여섯 칸 중 네 칸만 골라 칩니다. 다 치는 것보다 숨통이 트여서 노래가 잘 들립니다."},
+  arp68:{name:"아르페지오 — 흘려서",rh:"arpup",lh:[0],sustain:.5,acc:[0],
+    how:"6/8에 아르페지오를 얹으면 물 흐르듯 갑니다. 조용한 절에 쓰세요."},
+  full68:{name:"두껍게 — 마지막",rh:[0,1,2,3,4,5],lh:[0,3],sustain:.5,acc:[0,1,2,3,4,5],
+    how:"전부 눌러 소리를 채웁니다. 마무리용."}
+}}};
+
+/* 마디 칸에 들어갈 짧은 이름 */
+const SHORT={
+  pad:"패드",half:"2분",quarter:"4분",arp:"아르↕",arpup:"아르↑",backbeat:"뒷박",
+  broken:"쿵짝",eight:"8비트",push:"당김",full:"꽉",
+  pad3:"패드",waltz:"왈츠",waltz8:"왈츠8",arp3:"아르↑",full3:"꽉",
+  pad68:"패드",roll68:"굴리기",comp68:"컴핑",arp68:"아르↑",full68:"꽉"
+};
+/* 주법 두께 등급 0(가장 적게) ~ 4(가장 두껍게) — 추천에 씀 */
+const LEVELS={
+  pad:0,half:1,arp:1,backbeat:1,quarter:2,arpup:2,broken:2,eight:3,push:3,full:4,
+  pad3:0,arp3:1,waltz:2,waltz8:3,full3:4,
+  pad68:0,arp68:1,comp68:2,roll68:3,full68:4
+};
+
+/* 음색 */
+const TONES={
+  piano:"피아노", ep:"일렉 피아노", pad:"스트링 패드", organ:"오르간"
+};
+/* 멜로디 재생 방식 */
+const MELMODES={
+  off:"끔 (반주만)", with:"반주와 함께", only:"멜로디만"
+};
+/* 왼손 방식 */
+const LHMODES={
+  root:{label:"루트 1음 (밴드 기본)",how:"베이스가 루트를 잡아주니 왼손은 하나만 가볍게."},
+  fifth:{label:"루트 + 5도",how:"조금 더 두툼합니다. 베이스가 없을 때."},
+  octave:{label:"루트 옥타브",how:"제일 두껍습니다. 베이스와 부딪히기 쉬우니 마지막 절에만."},
+  none:{label:"안 침 (오른손만)",how:"왼손을 완전히 비웁니다. 베이스가 확실할 때 제일 깔끔합니다."}
+};
+/* 오른손 화음 — 아래로 갈수록 풍성해진다 */
+const RHMODES={
+  normal:{label:"3음 (악보 그대로)",how:"악보에 적힌 음만 짚습니다."},
+  thick:{label:"루트 보강",how:"7화음에서 뺐던 루트를 오른손 위에 다시 얹습니다. 베이스가 약하거나 혼자 반주할 때 쓰세요. 3화음은 이미 루트가 있어서 그대로입니다."},
+  nine:{label:"+9도 (요즘 찬양 소리)",how:"코드 위에 9도(2도) 음을 하나 얹습니다. 손가락 하나 더 얹는 것뿐인데 색이 확 달라집니다. 요즘 찬양 건반 소리의 정체가 대부분 이겁니다. sus 코드엔 안 붙습니다 — 이미 2도·4도가 들어 있어서요."},
+  ninewide:{label:"9도 + 두 손 벌리기",how:"9도를 얹고 왼손을 한 옥타브 더 내립니다. 한 손 안에서 벌리는 건 손이 닿질 않아 못 하고, 진짜 넓은 소리는 두 손 사이를 벌려서 나옵니다. 그 가운데 빈 공간이 소리를 크게 만듭니다."}
+};
+/* 합주 상황 — 이 하나가 나머지 조언을 전부 바꾼다 */
+const BANDS={
+  band:{label:"밴드와 함께",
+    how:"베이스·기타·드럼이 저음과 리듬을 이미 채웁니다. 건반이 할 일은 빈 곳을 메우는 것이지 다 치는 게 아닙니다.",
+    prefer:["backbeat","pad","arp","push","eight","pad3","arp3","waltz","pad68","arp68","comp68"],
+    adjust:-1},
+  solo:{label:"혼자 반주",
+    how:"건반 혼자 저음·화음·리듬을 다 맡아야 합니다. 왼손을 쓰고 리듬도 또렷하게 가세요.",
+    prefer:["broken","quarter","arpup","full","waltz8","full3","roll68","full68"],
+    adjust:+1}
+};
+/* 겹쳐 까는 음색 — 진짜 '풍성함'의 정체 */
+const LAYERS={
+  none:{label:"없음",how:""},
+  pad:{label:"패드 깔기 (추천)",how:"피아노가 리듬을 치는 동안 패드가 코드를 길게 붙잡고 있습니다. 실제 밴드 건반이 거의 항상 쓰는 방법이고, '풍성하다'고 느끼는 소리의 절반은 이겁니다."},
+  organ:{label:"오르간 깔기",how:"오르간이 밑에 깔립니다. 패드보다 단단하고 교회 느낌이 납니다."}
+};
+/* 9도를 얹지 않는 코드 (이미 2도·4도가 들어 있거나 색이 깨지는 것들) */
+const NO9=["sus4","7sus4","sus2","add9","dim","m7b5","aug"];
+
+/* ══════════════════════════════════════════════════
+   4. 기본 악보 (73번 — 코드 진행만)
+   ════════════════════════════════════════════════ */
+const DEFAULT_CHART=`[A절 · 1·2절]
+C | Dm7 | G7sus4 G7 | Csus4 C
+Am7 | Dm7 | G7sus4 G7 | C
+
+[후렴]
+A7sus4 A7 | Dm7 | G7sus4 G7 | C
+A7sus4 A7 | Dm7 | F | Dm7
+G7sus4 | G7
+
+[재현부 · 마무리]
+CM7 C | Am7 | Dm7 | G7sus4 G7
+CM7 C | Am7 | Dm7 | G7sus4 G7
+C`;
+const DEFAULT_PATTERNS=["pad","eight","full"];
+
+/* ══════════════════════════════════════════════════
+   5. 상태 & 파싱
+   ════════════════════════════════════════════════ */
+let shift=0, bpm=74, song=[], flatBars=[], playing=null, started=false;
+let meter="4/4", toneKind="piano", lhMode="root", rhMode="nine";
+let layerKind="pad", revAmt=36, bandMode="band";
+let barOv={};   // 마디별 덮어쓰기 {전체마디번호: {pattern, oct, why}}
+let melMode="with", melVol=62, melBars=[], liveMel=null;
+const M=()=>METERS[meter];
+const patKeys=()=>Object.keys(M().patterns);
+const pat=k=>M().patterns[k]||M().patterns[patKeys()[0]];
+
+/* ── 멜로디 해석 ───────────────────────
+   "도- 레- 미---" → [{step,len,midi}] (midi 는 조옮김 전 기준, 도=60)  */
+const SOLFA={"도":0,"레":2,"미":4,"파":5,"솔":7,"라":9,"시":11,
+             "C":0,"D":2,"E":4,"F":5,"G":7,"A":9,"B":11};
+const MELBASE=60;
+const SOLFA_OF=[ "도","도#","레","레#","미","파","파#","솔","솔#","라","라#","시" ];
+
+function parseMelodyBar(txt,steps){
+  const ev=[]; let step=0;
+  const toks=txt.trim().split(/\s+/).filter(Boolean);
+  for(const tk of toks){
+    if(step>=steps) break;
+    // 앞선 음 늘이기
+    if(/^-+$/.test(tk)){
+      const n=tk.length;
+      if(ev.length){ev[ev.length-1].len+=n;} step+=n; continue;
+    }
+    const m=/^(쉼|0|_|[도레미파솔라시]|[A-G])([#b♯♭]?)((?:[\^v])*)(?::(\d+))?(-*)$/.exec(tk);
+    if(!m) continue;
+    const head=m[1];
+    let len=m[4]?parseInt(m[4],10):1+m[5].length;
+    if(len<1) len=1;
+    if(step+len>steps) len=steps-step;
+    if(len<=0) break;
+    if(head==="쉼"||head==="0"||head==="_"){
+      ev.push({step,len,midi:null});
+    }else{
+      let pc=SOLFA[head];
+      if(m[2]==="#"||m[2]==="♯") pc+=1;
+      if(m[2]==="b"||m[2]==="♭") pc-=1;
+      let oct=0;
+      for(const c of m[3]) oct+= (c==="^"?12:-12);
+      ev.push({step,len,midi:MELBASE+pc+oct});
+    }
+    step+=len;
+  }
+  return ev;
+}
+function parseMelody(txt){
+  const steps=M().steps;
+  const body=txt.split("\n")
+    .filter(l=>l.trim()&&!/^\[[^\]]+\]$/.test(l.trim()))
+    .join(" | ");
+  if(!body.trim()) return [];
+  return body.split("|").map(b=>parseMelodyBar(b,steps));
+}
+function melText(ev){
+  if(!ev||!ev.length) return "";
+  return ev.map(e=>{
+    const nm = e.midi==null ? "쉼" : SOLFA_OF[(((e.midi-MELBASE)%12)+12)%12]
+      + (e.midi>=MELBASE+12?"^":e.midi<MELBASE?"v":"");
+    return nm+(e.len>1?"·"+e.len:"");
+  }).join(" ");
+}
+
+function parseChart(txt){
+  const secs=[];let cur=null;
+  txt.split("\n").forEach(line=>{
+    const t=line.trim(); if(!t) return;
+    // 섹션 머리 — 줄 전체가 [ ] 하나뿐일 때
+    const h=/^\[([^\]]+)\]$/.exec(t);
+    if(h){cur={name:h[1],bars:[],pattern:DEFAULT_PATTERNS[secs.length]||"eight"};secs.push(cur);return;}
+    if(!cur){cur={name:"전체",bars:[],pattern:"eight"};secs.push(cur);}
+
+    if(t.includes("[")){
+      // 가사 안에 코드가 박힌 형식:  [C]누구든지 [Dm7]따라오려면
+      t.split("|").forEach(seg=>{
+        if(!seg.trim()) return;
+        const slots=[];const re=/\[([^\]]+)\]([^\[]*)/g;let m;
+        while((m=re.exec(seg))){
+          const c=parseChord(m[1]);
+          if(c) slots.push({chord:c,lyric:m[2].replace(/\s+/g," ").trim()});
+        }
+        if(slots.length) cur.bars.push(slots);
+      });
+    }else{
+      // 코드만 있는 형식:  C | Dm7 | G7sus4 G7
+      t.split("|").forEach(b=>{
+        const slots=b.trim().split(/\s+/).filter(Boolean)
+          .map(x=>{const c=parseChord(x);return c?{chord:c,lyric:""}:null}).filter(Boolean);
+        if(slots.length) cur.bars.push(slots);
+      });
+    }
+  });
+  return secs;
+}
+
+/* 오른손 화음 적용 (보이스리딩 기준선은 건드리지 않는다) */
+/* 음을 하나 더 얹되, 한 손으로 닿는 범위(기본 13반음) 안에만 놓는다.
+   위로 멀리 떨어진 자리밖에 없으면 화음 사이에 끼워 넣는다. */
+function addNear(rh,pc,span){
+  const lo=rh[0], hi=lo+(span||13), top=rh[rh.length-1];
+  let best=null;
+  for(let n=lo+1;n<=hi;n++){
+    if(((n%12)+12)%12!==pc||rh.includes(n)) continue;
+    if(best===null||Math.abs(n-top)<Math.abs(best-top)) best=n;
+  }
+  return best===null?rh:[...rh,best].sort((a,b)=>a-b);
+}
+function thicken(rh,c){
+  const root=(((c.root+shift)%12)+12)%12;
+  const ninth=((root+2)%12);
+  if(rhMode==="thick") return addNear(rh,root,13);
+  if(rhMode==="nine"||rhMode==="ninewide")
+    return NO9.includes(c.q)?rh:addNear(rh,ninth,13);
+  return rh;
+}
+/* 왼손이 실제로 누를 음들 */
+function lhNotes(base,step){
+  if(lhMode==="none") return [];
+  let b=base;
+  if(rhMode==="ninewide"&&b-12>=36) b-=12;   // 두 손 사이를 벌린다
+  if(lhMode==="fifth") return [b,b+7];
+  if(lhMode==="octave") return [b,b+12];
+  return [b];
+}
+
+// 전곡을 마디 배열로 펴고, 보이스리딩을 앞에서부터 계산
+function computeVoicings(){
+  flatBars=[];
+  let prev=null, prevFinal=null, gi=0;
+  song.forEach((sec,si)=>sec.bars.forEach((bar,bi)=>{
+    const ov=barOv[gi]||{};
+    const slots=bar.map(item=>{
+      const c=item.chord;
+      const base=voiceRH(c,shift,prev);
+      const lh=voiceLH(c,shift);
+      let fin=thicken(base,c);
+      // 마디 옥타브 올리기 — 너무 높아지면 그냥 둔다
+      const oc=(ov.oct&&fin[fin.length-1]+ov.oct<=85)?ov.oct:0;
+      if(oc) fin=fin.map(n=>n+oc);
+      // 손가락 안내는 '실제로 짚는 음' 기준으로 계산해야 9도까지 색이 칠해진다
+      const mv=movedNotes(prevFinal,fin);
+      prev=base; prevFinal=fin;
+      return {chord:c,lyric:item.lyric||"",rh:fin,base,lh,mv,oct:oc};
+    });
+    flatBars.push({sec:si,idx:bi,gi,slots,
+      pattern:(ov.pattern&&M().patterns[ov.pattern])?ov.pattern:sec.pattern,
+      why:ov.why||"", oct:slots.length?slots[0].oct:0});
+    gi++;
+  }));
+}
+
+/* ══════════════════════════════════════════════════
+   6. 건반 그림
+   ════════════════════════════════════════════════ */
+const LOW=36,HIGH=84,WW=24.5,WH=126,BW=15,BH=79;
+const isBlack=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
+function whiteIndex(mid){let n=0;for(let m=LOW;m<mid;m++) if(!isBlack(m))n++;return n;}
+
+function drawKeyboard(lh,rh,mv,mel){
+  const lhSet=new Set(Array.isArray(lh)?lh:(lh==null?[]:[lh]));
+  const melNote=(mel===undefined?liveMel:mel);
+  const svg=document.getElementById("kbd");
+  const whites=[];for(let m=LOW;m<=HIGH;m++) if(!isBlack(m)) whites.push(m);
+  const W=whites.length*WW;
+  svg.setAttribute("viewBox",`0 0 ${W} ${WH+8}`);
+  const heldSet=new Set(mv?mv.held:rh||[]);
+  const movedSet=new Set(mv?mv.moved:[]);
+  let h="";
+  // 흰 건반
+  whites.forEach((m,i)=>{
+    let fill="#FDFDFF",stroke="#C6BEDA";
+    if(lhSet.has(m)){fill="var(--lh-wash)";stroke="var(--lh)";}
+    if(heldSet.has(m)){fill="var(--ditto-wash)";stroke="var(--ditto)";}
+    if(movedSet.has(m)){fill="var(--gold-wash)";stroke="var(--gold)";}
+    if(m===melNote){fill="var(--mel-wash)";stroke="var(--mel)";}
+    h+=`<rect x="${i*WW}" y="0" width="${WW-1}" height="${WH}" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="${lhSet.has(m)||heldSet.has(m)||movedSet.has(m)||m===melNote?1.8:1}"/>`;
+    if(((m%12)+12)%12===0) h+=`<text x="${i*WW+(WW-1)/2}" y="${WH-7}" font-size="8" fill="#B3ABC4" text-anchor="middle" font-family="IBM Plex Mono">C${Math.floor(m/12)-1}</text>`;
+  });
+  // 검은 건반
+  for(let m=LOW;m<=HIGH;m++){
+    if(!isBlack(m)) continue;
+    const x=whiteIndex(m)*WW-BW/2-0.5;
+    let fill="#2A2140",stroke="#2A2140";
+    if(lhSet.has(m)){fill="var(--lh)";stroke="var(--lh)";}
+    if(heldSet.has(m)){fill="var(--ditto)";stroke="var(--ditto)";}
+    if(movedSet.has(m)){fill="var(--gold)";stroke="var(--gold)";}
+    if(m===melNote){fill="var(--mel)";stroke="var(--mel)";}
+    h+=`<rect x="${x}" y="0" width="${BW}" height="${BH}" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
+  }
+  // 표시 점
+  const dot=(m,color)=>{
+    const bk=isBlack(m);
+    const x=bk? whiteIndex(m)*WW-0.5 : whiteIndex(m)*WW+(WW-1)/2;
+    const y=bk? BH-13 : WH-22;
+    return `<circle cx="${x}" cy="${y}" r="4.6" fill="${color}"/>`;
+  };
+  lhSet.forEach(m=>h+=dot(m,"var(--lh)"));
+  heldSet.forEach(m=>h+=dot(m,"var(--ditto)"));
+  movedSet.forEach(m=>h+=dot(m,"var(--gold)"));
+  if(melNote!=null&&melNote>=LOW&&melNote<=HIGH){
+    const bk=isBlack(melNote);
+    const x=bk? whiteIndex(melNote)*WW-0.5 : whiteIndex(melNote)*WW+(WW-1)/2;
+    h+=`<polygon points="${x-5.5},6 ${x+5.5},6 ${x},15" fill="var(--mel)"/>`;
+  }
+  svg.innerHTML=h;
+}
+
+let curSlot=null;
+function redrawLive(){
+  if(curSlot) drawKeyboard(lhNotes(curSlot.lh),curSlot.rh,curSlot.mv);
+}
+function showChord(slot,label){
+  const {chord,rh,lh,mv}=slot;
+  curSlot=slot;
+  drawKeyboard(lhNotes(lh),rh,mv);
+  document.getElementById("nowChord").innerHTML=chordHTML(chord,shift);
+  document.getElementById("nowLy").innerHTML=slot.lyric?"<b>"+slot.lyric+"</b>":"";
+  const hint=document.getElementById("nowHint");
+  if(!mv||!mv.moved.length){
+    hint.innerHTML=(label||"")+"오른손은 <em>그대로</em>. 왼손만 옮기세요.";
+  }else if(mv.moved.length===1&&mv.steps.length&&Math.abs(mv.steps[0])<=2){
+    const dir=mv.steps[0]<0?"내리면":"올리면";
+    const amt=Math.abs(mv.steps[0])===1?"반음":"온음";
+    hint.innerHTML=(label||"")+`손가락 <em>하나만 ${amt} ${dir}</em> 됩니다.`;
+  }else{
+    const l=lhNotes(lh).map(m=>noteName(m,useFlat(shift))).join(" ")||"—";
+    hint.innerHTML=(label||"")+`왼손 ${l} · 오른손 ${rh.map(m=>noteName(m,useFlat(shift))).join(" ")}`;
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   7. 소리
+   ════════════════════════════════════════════════ */
+/* ── iOS 무음 스위치 우회: 무음 오디오를 계속 재생해 재생 세션을 열어둔다 ── */
+let silentEl=null;
+function makeSilentWav(sec){
+  const rate=8000,n=Math.floor(rate*sec),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  const wr=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  wr(0,"RIFF");v.setUint32(4,36+n*2,true);wr(8,"WAVEfmt ");
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  wr(36,"data");v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+}
+function openAudioSession(){
+  if(silentEl) return;
+  silentEl=document.createElement("audio");
+  silentEl.src=makeSilentWav(1);
+  silentEl.loop=true;silentEl.volume=0.001;
+  silentEl.setAttribute("playsinline","");
+  silentEl.play().catch(()=>{});
+}
+
+function setStatus(t){document.getElementById("status").textContent=t;}
+
+/* ── 소리 엔진 (브라우저 내장 WebAudio만 씀 — 인터넷 없어도 울린다) ── */
+const AUD={ctx:null,master:null,live:[]};
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+const anow=()=>AUD.ctx?AUD.ctx.currentTime:0;
+
+/* 음색표: osc=[파형, 배음비, 섞는 양] · cut=저역통과 · a/d/s/r=엔벨로프 · g=크기 */
+const VOICE={
+  piano:{osc:[["triangle",1,1],["sine",2,.2],["sine",4,.05]],cut:5200,a:.004,d:.85,s:.1,r:.5,g:.26,rev:.38},
+  ep:   {osc:[["sine",1,1],["sine",3,.24],["sine",7,.07]],  cut:4200,a:.006,d:1.3,s:.07,r:.65,g:.30,rev:.45},
+  pad:  {osc:[["sawtooth",1,.5],["sawtooth",1.005,.5],["sawtooth",.5,.35]],cut:1500,a:.40,d:.7,s:.85,r:1.5,g:.11,rev:.75},
+  organ:{osc:[["sine",1,1],["sine",2,.55],["sine",3,.32],["sine",4,.16]],cut:3800,a:.015,d:.06,s:.95,r:.13,g:.13,rev:.5},
+  mel:  {osc:[["sine",1,1],["sine",2,.16]],cut:5000,a:.022,d:.35,s:.8,r:.35,g:.5,rev:.3}
+};
+
+/* 울림(리버브) — 잔향이 없으면 아무리 잘 쳐도 메마르게 들린다.
+   잡음을 지수적으로 감쇠시켜 잔향 응답을 직접 만든다. */
+function makeIR(sec,decay){
+  const rate=AUD.ctx.sampleRate, len=Math.max(1,Math.floor(rate*sec));
+  const buf=AUD.ctx.createBuffer(2,len,rate);
+  for(let ch=0;ch<2;ch++){
+    const d=buf.getChannelData(ch);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay);
+  }
+  return buf;
+}
+
+/* 엔벨로프가 off 시점에 가 있을 값 — 릴리스를 정확히 이어 붙이기 위해 미리 계산 */
+function envAt(V,peak,sus,el){
+  if(el<=0) return .0001;
+  if(el<V.a) return Math.max(.0001,peak*(el/V.a));
+  if(el<V.a+V.d) return Math.max(.0001,peak*Math.pow(sus/peak,(el-V.a)/V.d));
+  return sus;
+}
+function snd(kind,midi,start,dur,vel){
+  if(!AUD.ctx) return;
+  const V=VOICE[kind]||VOICE.piano;
+  const t=start>0?Math.max(start,anow()):anow()+.01;
+  const amp=(kind==="mel") ? (melVol<=0?0:melVol/100) : 1;
+  if(amp<=0) return;
+  const peak=Math.max(.0008,V.g*vel*amp), sus=Math.max(.0006,peak*V.s);
+  const off=t+Math.max(dur,V.a+.03);
+
+  const g=AUD.ctx.createGain();
+  const f=AUD.ctx.createBiquadFilter();
+  f.type="lowpass"; f.frequency.value=V.cut; f.Q.value=.6;
+  f.connect(g); g.connect(AUD.master);
+  if(AUD.revIn&&revAmt>0){
+    const sg=AUD.ctx.createGain();
+    sg.gain.value=(revAmt/100)*(V.rev??.4);
+    g.connect(sg); sg.connect(AUD.revIn);
+  }
+
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.linearRampToValueAtTime(peak,t+V.a);
+  g.gain.exponentialRampToValueAtTime(sus,t+V.a+V.d);
+  g.gain.setValueAtTime(envAt(V,peak,sus,off-t),off);
+  g.gain.exponentialRampToValueAtTime(.0001,off+V.r);
+
+  const end=off+V.r+.05;
+  const freq=mtof(midi);
+  const oscs=V.osc.map(([type,mult,amt])=>{
+    const o=AUD.ctx.createOscillator();
+    o.type=type; o.frequency.value=freq*mult;
+    const og=AUD.ctx.createGain(); og.gain.value=amt;
+    o.connect(og); og.connect(f);
+    o.start(t); o.stop(end);
+    return o;
+  });
+  AUD.live=AUD.live.filter(v=>v.end>anow()-.2);
+  AUD.live.push({g,oscs,end});
+}
+function killVoices(){
+  const t=anow();
+  AUD.live.forEach(v=>{
+    try{
+      v.g.gain.cancelScheduledValues(t);
+      v.g.gain.setValueAtTime(Math.max(.0001,v.g.gain.value),t);
+      v.g.gain.exponentialRampToValueAtTime(.0001,t+.09);
+      v.oscs.forEach(o=>{try{o.stop(t+.11)}catch(e){}});
+    }catch(e){}
+  });
+  AUD.live=[];
+}
+function applyMelVol(){ /* snd() 가 재생할 때마다 melVol 을 직접 읽는다 */ }
+
+async function ensureAudio(){
+  openAudioSession();
+  if(!AUD.ctx){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC){setStatus("이 브라우저는 소리를 낼 수 없습니다");return;}
+    try{
+      AUD.ctx=new AC();
+      AUD.master=AUD.ctx.createGain();
+      AUD.master.gain.value=.9;
+      AUD.master.connect(AUD.ctx.destination);
+      // 울림 경로: 소리 → (보내는 양) → 잔향 → 출력
+      AUD.revIn=AUD.ctx.createGain();
+      const conv=AUD.ctx.createConvolver();
+      conv.buffer=makeIR(2.1,2.4);
+      const damp=AUD.ctx.createBiquadFilter();
+      damp.type="lowpass"; damp.frequency.value=3200;
+      AUD.revIn.connect(conv); conv.connect(damp);
+      const revOut=AUD.ctx.createGain(); revOut.gain.value=.95;
+      damp.connect(revOut); revOut.connect(AUD.ctx.destination);
+      started=true;
+    }catch(e){setStatus("소리를 켜지 못했습니다 ("+e.message+")");return;}
+  }
+  if(AUD.ctx.state!=="running"){try{await AUD.ctx.resume();}catch(e){}}
+}
+
+// 아무 데나 처음 만졌을 때 미리 열어두기
+["pointerdown","touchstart"].forEach(ev=>
+  window.addEventListener(ev,()=>ensureAudio(),{once:true,passive:true}));
+
+function stopAll(){
+  if(playing&&playing.interval) clearInterval(playing.interval);
+  playing=null;
+  killVoices();
+  liveMel=null;
+  document.querySelectorAll(".play.on").forEach(b=>{b.classList.remove("on");b.textContent=b.dataset.idle;});
+  document.querySelectorAll(".bar.live").forEach(b=>b.classList.remove("live"));
+  document.querySelectorAll(".grid8 i.now").forEach(i=>i.classList.remove("now"));
+  document.getElementById("status").textContent="멈췄습니다";
+}
+
+// 마디 배열 재생
+// 수백 개를 한꺼번에 예약하면 폰이 버벅이므로, 0.4초 앞만 내다보며 조금씩 예약한다.
+function playBars(bars,btn,secLabel){
+  stopAll();
+  ensureAudio().then(()=>{
+    if(!AUD.ctx){setStatus("소리 테스트를 먼저 눌러주세요");return;}
+    const MT=M(), STEPS=MT.steps;
+    const beat=60/bpm, unit=beat*MT.unit;
+    if(btn){btn.dataset.idle=btn.dataset.idle||btn.textContent;btn.classList.add("on");btn.textContent="■ 정지";}
+    const melOn = melMode!=="off" && melBars.some(b=>b&&b.length);
+    const chordOn = melMode!=="only";
+    setStatus((secLabel?secLabel+" · ":"")
+      + (chordOn?pat(bars[0].pattern).name+" · "+TONES[toneKind]:"멜로디만")
+      + (melOn&&chordOn?" + 멜로디":""));
+
+    const notes=[];   // {at,kind,midi,dur,vel}
+    const ui=[];      // {at,fn}
+    let wall=0;
+
+    bars.forEach(bar=>{
+      const P=pat(bar.pattern), slots=bar.slots, per=STEPS/slots.length;
+      const sel=`.bar[data-s="${bar.sec}"][data-i="${bar.idx}"]`;
+      ui.push({at:wall,fn:()=>{
+        document.querySelectorAll(".bar.live").forEach(b=>b.classList.remove("live"));
+        const el=document.querySelector(sel);
+        if(el) el.classList.add("live");
+      }});
+
+      // 멜로디 — 코드와 무관하게 이 마디 안에 배치
+      (melBars[bar.gi]||[]).forEach(e=>{
+        if(e.midi==null) return;
+        const n=e.midi+shift;
+        if(melOn) notes.push({at:wall+e.step*unit,kind:"mel",midi:n,dur:unit*e.len*.92,vel:.75});
+        ui.push({at:wall+e.step*unit,fn:()=>{liveMel=n;redrawLive();}});
+        ui.push({at:wall+(e.step+e.len)*unit,fn:()=>{if(liveMel===n){liveMel=null;redrawLive();}}});
+      });
+
+      slots.forEach((slot,si)=>{
+        const off=si*per;
+        ui.push({at:wall+off*unit,fn:()=>showChord(slot)});
+
+        // 겹쳐 까는 음색 — 코드가 바뀔 때 한 번 눌러 그 코드 내내 붙잡는다.
+        // 피아노가 리듬을 치는 동안 이쪽이 빈틈을 메워 '풍성함'을 만든다.
+        if(chordOn&&layerKind!=="none"){
+          const hold=per*unit*.98;
+          slot.rh.forEach(n=>notes.push({at:wall+off*unit,kind:layerKind,midi:n,dur:hold,vel:.6}));
+          if(lhMode!=="none") notes.push({at:wall+off*unit,kind:layerKind,midi:slot.lh+12,dur:hold,vel:.5});
+        }
+        const mark=(st)=>ui.push({at:wall+st*unit,fn:()=>{
+          const g=document.querySelector(sel+" .grid8");
+          if(g){g.querySelectorAll("i").forEach(x=>x.classList.remove("now"));
+                const cell=g.children[Math.min(STEPS-1,st)];if(cell)cell.classList.add("now");}
+        }});
+
+        // 왼손
+        if(chordOn) P.lh.forEach(step=>{
+          if(step>=per&&slots.length>1) return;
+          if(step>=STEPS) return;
+          let ns=lhNotes(slot.lh);
+          if(P.lhAlt&&step!==0) ns=ns.map(n=>n+7);
+          const dur=P.sustain>1?beat*P.sustain*.9:unit*2;
+          ns.forEach(n=>notes.push({at:wall+(off+step)*unit,kind:toneKind,midi:n,dur,vel:.5}));
+        });
+
+        // 오른손
+        if(P.rh==="arp"||P.rh==="arpup"){
+          const up=[...slot.rh];
+          const seq=P.rh==="arp"?[...up,...up.slice(1,-1).reverse()]:up;
+          for(let st=0;st<per;st++){
+            if(chordOn) notes.push({at:wall+(off+st)*unit,kind:toneKind,midi:seq[st%seq.length],dur:beat*.95,vel:.42});
+            mark(off+st);
+          }
+        }else{
+          P.rh.forEach(step=>{
+            if(step>=per&&slots.length>1) return;
+            if(step>=STEPS) return;
+            const vel=P.acc.includes(step)?.5:.34;
+            const dur=P.sustain>1?beat*P.sustain*.95:unit*P.sustain*2;
+            if(chordOn) slot.rh.forEach(n=>notes.push({at:wall+(off+step)*unit,kind:toneKind,midi:n,dur,vel}));
+            mark(off+step);
+          });
+        }
+      });
+      wall+=STEPS*unit;
+    });
+
+    notes.sort((a,b)=>a.at-b.at);
+    ui.sort((a,b)=>a.at-b.at);
+    const total=wall, t0=anow()+.18;
+    let ni=0, uj=0;
+
+    const tick=()=>{
+      const el=anow()-t0;
+      while(ni<notes.length && notes[ni].at < el+.4){
+        const e=notes[ni++];
+        snd(e.kind,e.midi,t0+e.at,e.dur,e.vel);
+      }
+      while(uj<ui.length && ui[uj].at<=el+.015) ui[uj++].fn();
+      if(ni>=notes.length && uj>=ui.length && el>total+1.2) stopAll();
+    };
+    playing={interval:setInterval(tick,40)};
+    tick();
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   8. 화면 그리기
+   ════════════════════════════════════════════════ */
+function renderSections(){
+  const host=document.getElementById("sections");
+  host.innerHTML="";
+  const STEPS=M().steps;
+  song.forEach((sec,si)=>{
+    if(!M().patterns[sec.pattern]) sec.pattern=patKeys()[Math.min(si,patKeys().length-1)];
+    const bars=flatBars.filter(b=>b.sec===si);
+    const P=pat(sec.pattern);
+    const el=document.createElement("section");
+    el.className="sec";
+    el.innerHTML=`
+      <div class="sec-head">
+        <h2 class="sec-name">${sec.name}</h2>
+        <span class="sec-bars mono">${bars.length}마디</span>
+        <span class="spacer"></span>
+        <select data-sec="${si}">${patKeys().map(k=>
+          `<option value="${k}"${k===sec.pattern?" selected":""}>${M().patterns[k].name}</option>`).join("")}</select>
+        <button class="play" data-sec="${si}">▶ 듣기</button>
+      </div>
+      ${sec.why?`<p class="sec-why">✦ ${sec.why}</p>`:""}
+      <p class="howto">${P.how}</p>
+      <div class="bars">${bars.map(bar=>{
+        const pt=pat(bar.pattern);
+        const cells=[...Array(STEPS)].map((_,s)=>{
+          const on = (pt.rh==="arp"||pt.rh==="arpup") ? true : pt.rh.includes(s);
+          const ac = pt.acc.includes(s);
+          const bt = M().beatAt.includes(s);
+          return `<i class="${on?(ac?"hit acc":"hit"):(bt?"beat":"")}"></i>`;
+        }).join("");
+        const marked=bar.pattern!==sec.pattern||bar.oct;
+        return `<div class="bar${marked?" pt":""}" data-s="${bar.sec}" data-i="${bar.idx}">
+          <div class="n">${String(bar.gi+1).padStart(2,"0")}${bar.oct?' <b class="ov">8va</b>':""}</div>
+          <div class="ch">${bar.slots.map((sl,k)=>{
+            const solo=sl.mv&&sl.mv.moved.length===1&&Math.abs(sl.mv.steps[0]||9)<=2;
+            return `<span class="${solo?"res":""}" data-s="${bar.sec}" data-i="${bar.idx}" data-k="${k}">${chordHTML(sl.chord,shift)}</span>`;
+          }).join("")}</div>
+          <div class="ly">${bar.slots.map(s=>s.lyric).filter(Boolean).join(" ")}</div>
+          <div class="mel">${melText(melBars[bar.gi])}</div>
+          <div class="grid8">${cells}</div>
+          ${bar.why?`<div class="pt-why">${bar.why}</div>`:""}
+          <div class="barctl">
+            <select class="bp" data-g="${bar.gi}">${patKeys().map(k=>
+              `<option value="${k}"${k===bar.pattern?" selected":""}>${SHORT[k]||M().patterns[k].name}</option>`).join("")}</select>
+            <button class="octb${bar.oct?" on":""}" data-g="${bar.gi}" title="오른손 한 옥타브 위">8va</button>
+          </div>
+        </div>`;
+      }).join("")}</div>`;
+    host.appendChild(el);
+  });
+
+  host.querySelectorAll("select").forEach(s=>s.onchange=e=>{
+    song[+e.target.dataset.sec].pattern=e.target.value;
+    computeVoicings();renderSections();
+  });
+  host.querySelectorAll(".play").forEach(b=>b.onclick=()=>{
+    if(b.classList.contains("on")){stopAll();return;}
+    const si=+b.dataset.sec;
+    playBars(flatBars.filter(x=>x.sec===si),b,song[si].name);
+  });
+  host.querySelectorAll(".bp").forEach(s=>s.onchange=e=>{
+    const g=+e.target.dataset.g;
+    barOv[g]=Object.assign({},barOv[g],{pattern:e.target.value,why:"직접 고름"});
+    stopAll();computeVoicings();renderSections();
+  });
+  host.querySelectorAll(".octb").forEach(b=>b.onclick=()=>{
+    const g=+b.dataset.g;
+    const on=!(barOv[g]&&barOv[g].oct);
+    barOv[g]=Object.assign({},barOv[g],{oct:on?12:0});
+    if(!barOv[g].pattern&&!on) delete barOv[g];
+    stopAll();computeVoicings();renderSections();
+  });
+  host.querySelectorAll(".ch span").forEach(sp=>sp.onclick=()=>{
+    const bar=flatBars.find(x=>x.sec==sp.dataset.s&&x.idx==sp.dataset.i);
+    const slot=bar.slots[+sp.dataset.k];
+    showChord(slot);
+    ensureAudio().then(()=>{
+      if(!AUD.ctx) return;
+      lhNotes(slot.lh).forEach(n=>snd(toneKind,n,0,1.4,.5));
+      slot.rh.forEach(n=>snd(toneKind,n,0,1.4,.38));
+    });
+  });
+}
+
+function renderDict(){
+  const seen=new Map();
+  flatBars.forEach(b=>b.slots.forEach(s=>{
+    const k=chordLabel(s.chord,shift);
+    if(!seen.has(k)) seen.set(k,s);
+  }));
+  const host=document.getElementById("dict");
+  host.innerHTML=[...seen.entries()].map(([k,s])=>{
+    const names=s.rh.map(m=>noteName(m,useFlat(shift)));
+    const ln=lhNotes(s.lh).map(m=>noteName(m,useFlat(shift))).join("+")||"—";
+    return `<button class="card" data-k="${k}">
+      <div class="cn">${chordHTML(s.chord,shift)}</div>
+      <div class="cd">L ${ln} · R ${names.join(" ")}</div>
+    </button>`;
+  }).join("");
+  host.querySelectorAll(".card").forEach(btn=>btn.onclick=()=>{
+    const s=seen.get(btn.dataset.k);
+    drawKeyboard(lhNotes(s.lh),s.rh,{moved:[],held:s.rh,steps:[]});
+    document.getElementById("nowChord").innerHTML=chordHTML(s.chord,shift);
+    document.getElementById("nowLy").innerHTML="";
+    const ln=lhNotes(s.lh).map(m=>noteName(m,useFlat(shift))).join(" ")||"안 침";
+    document.getElementById("nowHint").innerHTML=
+      `${QUAL[s.chord.q].label} · 왼손 <em>${ln}</em> · 오른손 ${s.rh.map(m=>noteName(m,useFlat(shift))).join(" ")}`;
+    ensureAudio().then(()=>{
+      if(!AUD.ctx) return;
+      lhNotes(s.lh).forEach(n=>snd(toneKind,n,0,1.5,.5));
+      s.rh.forEach(n=>snd(toneKind,n,0,1.5,.38));
+    });
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   8-b. 반주 추천
+   곡의 위치 · 코드가 바뀌는 빈도 · 멜로디 음표 밀도를 보고
+   섹션마다 두께 등급(0~4)을 정한 뒤 그 등급의 주법을 고른다.
+   ════════════════════════════════════════════════ */
+function pickByLevel(want,prefer){
+  const ks=patKeys();
+  let bd=99;
+  ks.forEach(k=>{const d=Math.abs((LEVELS[k]??2)-want); if(d<bd) bd=d;});
+  const cands=ks.filter(k=>Math.abs((LEVELS[k]??2)-want)===bd);
+  for(const p of (prefer||[])) if(cands.includes(p)) return p;
+  return cands[0];
+}
+/* 곡 안의 '포인트'를 찾아 그 마디만 다르게 만든다.
+   잘하는 연주자가 실제로 하는 건 섹션마다 하나씩 고르는 게 아니라
+   특정 지점에서 아르페지오로 살리거나 옥타브를 올리는 것이다. */
+function findPoints(){
+  barOv={};
+  const steps=M().steps;
+  const ks=patKeys();
+  const arpKey=ks.find(k=>M().patterns[k].rh==="arpup")||ks.find(k=>M().patterns[k].rh==="arp");
+  const padKey=ks.find(k=>LEVELS[k]===0);
+  const hasMel=melBars.some(b=>b&&b.length);
+  const put=(gi,o)=>{barOv[gi]=Object.assign({},barOv[gi],o);};
+
+  flatBars.forEach((bar,gi)=>{
+    const lastOfSec = gi===flatBars.length-1 || flatBars[gi+1].sec!==bar.sec;
+    const lastBar   = gi===flatBars.length-1;
+
+    if(lastBar&&padKey){ put(gi,{pattern:padKey,why:"마지막 마디 — 길게 붙잡고 끝냄"}); return; }
+
+    // 단락이 바뀌기 직전 — 아르페지오로 끌어올려 넘긴다
+    if(lastOfSec&&arpKey){ put(gi,{pattern:arpKey,why:"다음 단락으로 넘어가는 자리 — 아르페지오로 이어줌"}); return; }
+
+    // 노래가 길게 끌거나 쉬는 자리 — 건반이 그 틈을 채운다 (실제 연주의 핵심 규칙)
+    if(hasMel&&arpKey){
+      const mel=melBars[gi]||[];
+      if(!mel.length) return;
+      const sounding=mel.filter(e=>e.midi!=null);
+      const longest=Math.max(0,...sounding.map(e=>e.len));
+      const rests=mel.filter(e=>e.midi==null).reduce((a,e)=>a+e.len,0);
+      if(sounding.length<=1||longest>=steps*.6||rests>=steps*.5)
+        put(gi,{pattern:arpKey,why:"노래가 길게 끄는 자리 — 건반이 채움"});
+    }
+  });
+
+  // 마지막 단락은 오른손을 한 옥타브 올려 밝게 — 앞에서 다 써버리면 올릴 데가 없다.
+  // 마디마다 같은 설명을 반복하지 않고 단락 설명에 한 번만 적는다 (8va 표시로 충분).
+  if(song.length>1){
+    const last=song.length-1;
+    flatBars.forEach((bar,gi)=>{ if(bar.sec===last) put(gi,{oct:12}); });
+    song[last].why=(song[last].why?song[last].why+" · ":"")+"오른손을 한 옥타브 올려 밝게 (8va)";
+  }
+}
+
+function recommend(){
+  const n=song.length, steps=M().steps, B=BANDS[bandMode];
+  song.forEach((sec,si)=>{
+    const bars=flatBars.filter(b=>b.sec===si);
+    if(!bars.length) return;
+    const why=[];
+
+    // 1) 곡 안에서의 자리
+    let lv;
+    const nm=sec.name.replace(/\s/g,"");
+    if(/후렴|코러스|chorus|하이라이트/i.test(nm)){lv=3;why.push("후렴이라 한 단계 두껍게");}
+    else if(/간주|인트로|전주|intro/i.test(nm)){lv=1;why.push("간주·인트로라 가볍게");}
+    else if(si===0){lv=n>1?0:2;why.push("첫 단락이라 노래가 먼저 들리도록 얇게");}
+    else if(si===n-1){lv=4;why.push("마지막 단락이라 꽉 채워서");}
+    else{lv=2;why.push("중간 단락이라 보통 두께로");}
+
+    // 2) 코드가 자주 바뀌면 반주를 덜어낸다
+    const slotsPerBar=bars.reduce((a,b)=>a+b.slots.length,0)/bars.length;
+    if(slotsPerBar>=1.6){lv-=1;why.push("한 마디에 코드가 둘씩 나와서 한 단계 덜어냄");}
+
+    // 3) 멜로디 밀도
+    const mels=bars.map(b=>melBars[flatBars.indexOf(b)]||[]);
+    const notes=mels.reduce((a,m)=>a+m.filter(e=>e.midi!=null).length,0);
+    if(mels.some(m=>m.length)){
+      const dens=notes/(bars.length*steps);
+      if(dens>=.55){lv-=1;why.push("멜로디 음표가 촘촘해서 반주는 비워줌");}
+      else if(dens>0&&dens<=.25){lv+=1;why.push("멜로디가 길게 끌어서 반주가 채워도 됨");}
+    }
+
+    // 4) 합주 상황 — 밴드와 함께면 비우고, 혼자면 채운다
+    lv+=B.adjust;
+    why.push(bandMode==="band" ? "밴드와 함께라 한 단계 비움" : "혼자 반주라 한 단계 채움");
+
+    // 제일 두꺼운 패는 마지막 단락에만 남겨둔다
+    if(si!==n-1) lv=Math.min(lv,3);
+    lv=Math.max(0,Math.min(4,lv));
+    sec.pattern=pickByLevel(lv,B.prefer);
+    sec.why=why.join(" · ");
+  });
+  computeVoicings();   // 섹션 주법을 먼저 정해야 포인트를 얹을 수 있다
+  findPoints();
+  computeVoicings();renderSections();
+  const hasMel=melBars.some(b=>b&&b.length);
+  document.getElementById("recoWhy").textContent=
+    (bandMode==="band"?"밴드 기준으로 ":"혼자 반주 기준으로 ")+
+    (hasMel ? "멜로디 밀도까지 보고 골랐습니다. 섹션마다 이유가 아래에 붙어 있어요."
+            : "코드 진행만 보고 골랐습니다. 멜로디를 넣으면 더 정확해집니다.");
+}
+
+function renderTip(){
+  let sus=0,same=0,semi=0;
+  flatBars.forEach(b=>b.slots.forEach(s=>{
+    if(s.chord.q.includes("sus")) sus++;
+    if(s.mv&&!s.mv.moved.length) same++;
+    if(s.mv&&s.mv.moved.length===1&&Math.abs(s.mv.steps[0]||9)===1) semi++;
+  }));
+  document.getElementById("tip").innerHTML=`
+    <h3>이 곡에서 기억할 것 두 가지</h3>
+    <p><b>1. sus4가 ${sus}번 나옵니다.</b> <span class="mono">G7sus4 → G7</span> 은 오른손 손가락 <b>하나만 반음 내리는</b> 동작입니다.
+    이 곡 전체에서 손가락 하나만 반음 움직이는 자리가 ${semi}군데예요. 새로 짚는 게 아니라 <b>얹어둔 손에서 한 손가락만 까딱</b>하는 겁니다.</p>
+    <p><b>2. 오른손이 아예 그대로인 자리가 ${same}군데.</b> <span class="mono">C → Am7</span>, <span class="mono">Dm7 → F</span> 같은 데서는
+    오른손을 건드리지 않고 <b>왼손만 옮기면</b> 코드가 바뀝니다. 7화음은 루트를 뺐기 때문인데, 루트는 베이스가 이미 치고 있어서 빼는 게 맞습니다.</p>
+    <p>왼손이 허전해 보여도 옥타브로 두껍게 치지 마세요. 베이스와 부딪혀 소리가 탁해집니다.</p>`;
+}
+
+function renderAll(){
+  computeVoicings();
+  renderSections();renderDict();renderTip();
+  const kn=noteName(shift,useFlat(shift));
+  document.getElementById("keyName").textContent=kn;
+  document.getElementById("mKey").innerHTML="<b>"+kn+"</b>장조";
+  document.getElementById("mBars").textContent=flatBars.length+"마디";
+  if(flatBars.length) showChord(flatBars[0].slots[0]);
+}
+
+/* ══════════════════════════════════════════════════
+   9. 연결
+   ════════════════════════════════════════════════ */
+document.getElementById("chart").value=DEFAULT_CHART;
+song=parseChart(DEFAULT_CHART);
+renderAll();
+
+/* ── 반주 설정 ── */
+function fill(id,obj,cur,get){
+  document.getElementById(id).innerHTML=Object.keys(obj).map(k=>
+    `<option value="${k}"${k===cur?" selected":""}>${get(obj[k])}</option>`).join("");
+}
+function renderSettings(){
+  fill("sMeter",METERS,meter,v=>v.label);
+  fill("sTone",TONES,toneKind,v=>v);
+  fill("sLh",LHMODES,lhMode,v=>v.label);
+  fill("sRh",RHMODES,rhMode,v=>v.label);
+  fill("sMel",MELMODES,melMode,v=>v);
+  fill("sLayer",LAYERS,layerKind,v=>v.label);
+  fill("sBand",BANDS,bandMode,v=>v.label);
+  const note=[BANDS[bandMode].how];
+  if(RHMODES[rhMode].how) note.push(RHMODES[rhMode].how);
+  if(LAYERS[layerKind].how) note.push(LAYERS[layerKind].how);
+  note.push(LHMODES[lhMode].how);
+  if(melMode!=="off"&&!melBars.some(b=>b&&b.length))
+    note.push("멜로디는 아직 비어 있습니다 — 맨 아래 '멜로디 넣기'에서 넣으세요.");
+  document.getElementById("setNote").innerHTML=
+    note.filter(Boolean).map(x=>"<span>"+x+"</span>").join("");
+
+  // 밴드와 부딪히는 설정은 경고한다
+  const warn=[];
+  if(bandMode==="band"){
+    if(lhMode==="octave") warn.push("왼손 옥타브는 베이스와 정면으로 부딪힙니다. '루트 1음'이나 '안 침'으로 두세요.");
+    if(lhMode==="fifth") warn.push("왼손 5도는 베이스와 겹치기 쉽습니다. 베이스가 확실하면 '루트 1음'이 낫습니다.");
+    if(rhMode==="ninewide") warn.push("두 손 벌리기는 왼손을 베이스 음역까지 내립니다. 혼자 반주할 때 쓰고, 밴드에선 '+9도'까지만.");
+    if(rhMode==="thick") warn.push("루트 보강은 베이스가 약할 때만 쓰세요. 밴드에선 루트를 베이스에 맡기는 게 깔끔합니다.");
+    if(layerKind==="none") warn.push("밴드에서 건반이 제일 값어치 하는 일이 '겹쳐 깔기'입니다 — 기타·드럼이 못 내는 길게 끄는 소리를 건반만 낼 수 있어요.");
+  }
+  document.getElementById("lgLh").textContent=
+    "왼손 ("+LHMODES[lhMode].label.replace(/\s*\(.*\)/,"")+")";
+  const w=document.getElementById("setWarn");
+  w.innerHTML=warn.length?warn.map(x=>"⚠ "+x).join("<br>"):"";
+  w.style.display=warn.length?"block":"none";
+}
+document.getElementById("sMel").onchange=e=>{stopAll();melMode=e.target.value;renderSettings();};
+document.getElementById("sLayer").onchange=e=>{stopAll();layerKind=e.target.value;renderSettings();
+  ensureAudio().then(()=>{[60,64,67,71].forEach(n=>{snd(toneKind,n,0,1.4,.45);
+    if(layerKind!=="none") snd(layerKind,n,0,1.6,.6);});});};
+document.getElementById("sRev").oninput=e=>{revAmt=+e.target.value;};
+document.getElementById("sBand").onchange=e=>{stopAll();bandMode=e.target.value;
+  if(bandMode==="band"&&lhMode==="octave") lhMode="root";
+  if(bandMode==="solo"&&lhMode==="none") lhMode="fifth";
+  renderSettings();renderAll();};
+document.getElementById("sMelVol").oninput=e=>{melVol=+e.target.value;applyMelVol();};
+document.getElementById("recoBtn").onclick=()=>{stopAll();recommend();};
+document.getElementById("sMeter").onchange=e=>{stopAll();meter=e.target.value;barOv={};melBars=parseMelody(document.getElementById("melody").value);renderSettings();renderAll();};
+document.getElementById("sTone").onchange=e=>{stopAll();toneKind=e.target.value;renderSettings();
+  ensureAudio().then(()=>{[60,64,67].forEach(n=>snd(toneKind,n,0,1.2,.45));});};
+document.getElementById("sLh").onchange=e=>{stopAll();lhMode=e.target.value;renderSettings();renderAll();};
+document.getElementById("sRh").onchange=e=>{stopAll();rhMode=e.target.value;renderSettings();renderAll();};
+renderSettings();
+
+document.getElementById("soundOn").onclick=async()=>{
+  await ensureAudio();
+  const st=AUD.ctx?AUD.ctx.state:"없음";
+  if(!AUD.ctx){setStatus("오디오를 못 켰습니다 · 상태 "+st);return;}
+  setStatus("도미솔도 네 음이 들리면 정상입니다 · 상태 "+st);
+  [60,64,67,72].forEach((n,i)=>snd(toneKind,n,anow()+.05+i*.18,.45,.65));
+  const kb=flatBars.length?flatBars[0].slots[0]:null;
+  if(kb) showChord(kb);
+  setTimeout(()=>{
+    if(AUD.ctx.state!=="running")
+      setStatus("소리가 막혀 있습니다. 파일을 내려받아 사파리·크롬에서 열어보세요");
+  },1200);
+};
+document.getElementById("up").onclick=()=>{if(shift<6){shift++;renderAll();}};
+document.getElementById("down").onclick=()=>{if(shift>-6){shift--;renderAll();}};document.getElementById("tempo").oninput=e=>{bpm=+e.target.value;document.getElementById("tempoVal").textContent=bpm;};
+document.getElementById("playAll").onclick=e=>{
+  const b=e.target;
+  if(b.classList.contains("on")){stopAll();return;}
+  b.dataset.idle="▶ 처음부터";
+  playBars(flatBars,b,"전곡");
+};
+document.getElementById("apply").onclick=()=>{
+  stopAll();
+  const parsed=parseChart(document.getElementById("chart").value);
+  if(!parsed.length||!parsed.some(s=>s.bars.length)){
+    setStatus("코드를 못 읽었습니다. C | Dm7 | G7 형식으로 써주세요");
+    return;
+  }
+  song=parsed;shift=0;barOv={};
+  melBars=parseMelody(document.getElementById("melody").value);
+  renderAll();renderSettings();
+  setStatus("반영했습니다 — 마디 "+flatBars.length+"개");
+};
+
+/* ── 멜로디 ── */
+const DEMO_MEL=`도- 미- 솔- 미- | 파- 라- 파- 레- | 도^- 시- 라- 솔- | 미-------
+라- 솔- 미- 도- | 레- 파- 라- 파- | 솔- 파- 미- 레- | 도-------`;
+
+function applyMelody(){
+  stopAll();
+  const txt=document.getElementById("melody").value;
+  melBars=parseMelody(txt);
+  const n=melBars.filter(b=>b&&b.length).length;
+  if(txt.trim()&&!n){
+    setStatus("멜로디를 못 읽었습니다. 도- 레- 미--- 형식으로 써주세요");
+    return;
+  }
+  renderAll();renderSettings();
+  setStatus(n?("멜로디 "+n+"마디 반영 — 재생하면 같이 울립니다"):"멜로디를 비웠습니다");
+}
+document.getElementById("applyMel").onclick=applyMelody;
+document.getElementById("demoMel").onclick=()=>{
+  document.getElementById("melody").value=DEMO_MEL;
+  applyMelody();
+  setStatus("예시 멜로디입니다 (이 곡의 멜로디가 아닙니다) — 형식만 참고하세요");
+};
+
+/* ══════════════════════════════════════════════════
+   10. 곡 보관함
+   브라우저 저장소에 담는다. file:// 로 열면 막힐 수 있어
+   실패하면 솔직히 알리고 백업 텍스트로 안내한다.
+   ════════════════════════════════════════════════ */
+const LSKEY="keyboard-helper.songs.v1";
+let lib=[], curId=null;
+const $=id=>document.getElementById(id);
+
+function lsGet(){ try{const r=localStorage.getItem(LSKEY);return r?JSON.parse(r):null}catch(e){return null} }
+function lsSet(v){ try{localStorage.setItem(LSKEY,JSON.stringify(v));return true}catch(e){return false} }
+function songMsg(t,warn){ const e=$("songMsg"); e.textContent=t||""; e.style.color=warn?"#8A5A12":"var(--ditto)"; }
+
+function snapshot(){
+  return {
+    id:curId||("s"+Date.now()),
+    title:$("iTitle").value.trim()||"제목 없는 곡",
+    no:$("iNo").value.trim(), writer:$("iWriter").value.trim(),
+    meter, chart:$("chart").value, melody:$("melody").value,
+    secPat:song.map(s=>s.pattern), secWhy:song.map(s=>s.why||""),
+    barOv:JSON.parse(JSON.stringify(barOv)),
+    set:{bandMode,toneKind,lhMode,rhMode,layerKind,revAmt,melMode,melVol,bpm,shift}
+  };
+}
+function restore(s){
+  stopAll();
+  curId=s.id;
+  $("iTitle").value=s.title||""; $("iNo").value=s.no||""; $("iWriter").value=s.writer||"";
+  meter = METERS[s.meter]?s.meter:"4/4";
+  $("chart").value=s.chart||""; $("melody").value=s.melody||"";
+  const t=s.set||{};
+  bandMode=BANDS[t.bandMode]?t.bandMode:bandMode;
+  toneKind=TONES[t.toneKind]?t.toneKind:toneKind;
+  lhMode=LHMODES[t.lhMode]?t.lhMode:lhMode;
+  rhMode=RHMODES[t.rhMode]?t.rhMode:rhMode;
+  layerKind=LAYERS[t.layerKind]?t.layerKind:layerKind;
+  melMode=MELMODES[t.melMode]?t.melMode:melMode;
+  if(typeof t.revAmt==="number") revAmt=t.revAmt;
+  if(typeof t.melVol==="number") melVol=t.melVol;
+  if(typeof t.bpm==="number") bpm=t.bpm;
+  shift=(typeof t.shift==="number")?t.shift:0;
+  $("sRev").value=revAmt; $("sMelVol").value=melVol;
+  $("tempo").value=bpm; $("tempoVal").textContent=bpm;
+
+  song=parseChart($("chart").value);
+  if(Array.isArray(s.secPat)) song.forEach((sec,i)=>{
+    if(s.secPat[i]&&M().patterns[s.secPat[i]]) sec.pattern=s.secPat[i];
+    if(s.secWhy&&s.secWhy[i]) sec.why=s.secWhy[i];
+  });
+  barOv=s.barOv&&typeof s.barOv==="object"?s.barOv:{};
+  melBars=parseMelody($("melody").value);
+  renderSettings(); renderAll(); renderInfo(); refreshPicker();
+}
+function renderInfo(){
+  const t=$("iTitle").value.trim(), n=$("iNo").value.trim(), w=$("iWriter").value.trim();
+  $("hTitle").textContent=t||"제목 없는 곡";
+  $("hNo").textContent=n; $("hNo").style.display=n?"block":"none";
+  $("hWriter").textContent=w||"—";
+  $("hWriter").nextElementSibling.style.display=w?"":"none";
+  $("mMeter").textContent=meter;
+  document.title=(t||"건반 도우미")+" — 건반 도우미";
+}
+const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function refreshPicker(){
+  const p=$("songPick");
+  p.innerHTML='<option value="">— 보관함 ('+lib.length+'곡) —</option>'+
+    lib.map(s=>`<option value="${esc(s.id)}"${s.id===curId?" selected":""}>${esc((s.no?s.no+". ":"")+s.title)}</option>`).join("");
+}
+
+$("songSave").onclick=()=>{
+  const s=snapshot(); curId=s.id;
+  const i=lib.findIndex(x=>x.id===s.id);
+  if(i>=0) lib[i]=s; else lib.push(s);
+  if(lsSet(lib)){ songMsg(`"${s.title}" 저장했습니다 · 보관함 ${lib.length}곡`); }
+  else songMsg("이 브라우저가 저장을 막고 있습니다. 아래 '보관함 백업'에서 글자로 꺼내 보관하세요.",true);
+  refreshPicker(); renderInfo();
+};
+$("songPick").onchange=e=>{
+  const s=lib.find(x=>x.id===e.target.value);
+  if(!s){ e.target.value=curId||""; return; }
+  restore(s); songMsg(`"${s.title}" 불러왔습니다`);
+};
+$("songNew").onclick=()=>{
+  curId=null;
+  restore({id:"s"+Date.now(),title:"",no:"",writer:"",meter:"4/4",
+    chart:"C | F | G | C",melody:"",set:{shift:0}});
+  curId=null; refreshPicker();
+  songMsg("새 곡입니다. 제목과 코드를 넣고 저장을 누르세요.");
+  $("chartBox").open=true;
+};
+$("songDel").onclick=()=>{
+  const s=lib.find(x=>x.id===curId);
+  if(!s){ songMsg("보관함에서 곡을 먼저 고르세요.",true); return; }
+  if(!confirm(`"${s.title}" 을(를) 보관함에서 지울까요?`)) return;
+  lib=lib.filter(x=>x.id!==curId); curId=null;
+  lsSet(lib); refreshPicker();
+  songMsg(`지웠습니다 · 보관함 ${lib.length}곡`);
+};
+["iTitle","iNo","iWriter"].forEach(id=>$(id).oninput=renderInfo);
+
+$("bkOut").onclick=()=>{
+  $("backup").value=JSON.stringify({v:1,songs:lib},null,1);
+  songMsg("아래 글자를 통째로 복사해 두세요.");
+};
+$("bkIn").onclick=()=>{
+  try{
+    const d=JSON.parse($("backup").value);
+    const arr=Array.isArray(d)?d:(d&&Array.isArray(d.songs)?d.songs:null);
+    if(!arr) throw new Error("형식이 다릅니다");
+    const byId={}; [...lib,...arr].forEach(s=>{if(s&&s.id)byId[s.id]=s;});
+    lib=Object.values(byId);
+    if(!lsSet(lib)) songMsg("가져왔지만 저장은 막혔습니다. 이 창을 닫으면 사라집니다.",true);
+    else songMsg(`가져왔습니다 · 보관함 ${lib.length}곡`);
+    refreshPicker();
+  }catch(e){ songMsg("읽지 못했습니다 ("+e.message+")",true); }
+};
+
+/* 첫 실행 — 지금 들어있는 곡을 보관함에 심어둔다 */
+(function initLib(){
+  $("iTitle").value="내 뒤를 따라오려면";
+  $("iNo").value="73"; $("iWriter").value="이용현";
+  const saved=lsGet();
+  if(saved&&Array.isArray(saved)&&saved.length){
+    lib=saved; restore(lib[0]);
+    songMsg(`보관함 ${lib.length}곡 · 맨 위 곡을 열었습니다`);
+  }else{
+    lib=[snapshot()]; curId=lib[0].id;
+    if(!lsSet(lib)) songMsg("이 브라우저가 저장을 막고 있습니다 — 주소(https)로 열면 해결됩니다.",true);
+    refreshPicker(); renderInfo();
+  }
+})();
+
+/* ══════════════════════════════════════════════════
+   11. 앱처럼 쓰기 (서비스워커 — 인터넷 없이도 열린다)
+   ════════════════════════════════════════════════ */
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  });
+}
+/* 아이폰에서 홈 화면에 추가하면 한 번만 안내 */
+(function hint(){
+  try{
+    const standalone = window.navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    if(standalone || localStorage.getItem("kh.hint")) return;
+    if(!/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
+    if(!location.protocol.startsWith("http")) return;
+    setTimeout(()=>{
+      songMsg("공유 버튼 → '홈 화면에 추가' 를 누르면 앱처럼 열립니다.");
+      try{localStorage.setItem("kh.hint","1")}catch(e){}
+    },2500);
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

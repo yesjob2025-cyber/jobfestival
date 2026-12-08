@@ -9,6 +9,8 @@ const nextConfig = {
       { source: "/program", destination: "/kmou/program", permanent: true },
       { source: "/future-card", destination: "/kmou/future-card", permanent: true },
       { source: "/host", destination: "/login", permanent: false },
+      // 건반 도우미 — public/ 폴더는 /keys/ 를 index.html 로 이어주지 않는다
+      { source: "/keys", destination: "/keys/index.html", permanent: false },
     ];
   },
   experimental: {
