@@ -1,0 +1,12 @@
+{
+  "name": "keys-helper",
+  "private": true,
+  "description": "건반 도우미 테스트 도구 (배포되는 앱은 public/keys/index.html)",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=18" },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

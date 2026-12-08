@@ -1,0 +1,17 @@
+{
+  "name": "건반 도우미 — 밴드 반주 연습",
+  "short_name": "건반 도우미",
+  "description": "악보의 코드에 맞는 보이싱과 주법을 추천하고, 멜로디와 함께 들려주는 건반 연습 도구",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F3F1F6",
+  "theme_color": "#5B3FA8",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
