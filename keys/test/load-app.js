@@ -50,7 +50,7 @@ function installFakeAudio(w) {
   return { clock, stats };
 }
 
-function loadApp({ seed, wait = 50 } = {}) {
+function loadApp({ seed, extra, wait = 50 } = {}) {
   const html = appHtml().replace(/<link[^>]*fonts\.(googleapis|gstatic)[^>]*>/g, '');
   let audio;
   const dom = new JSDOM(html, {
@@ -59,6 +59,7 @@ function loadApp({ seed, wait = 50 } = {}) {
     url: 'https://x/keys/',
     beforeParse(w) {
       if (seed) w.localStorage.setItem('keyboard-helper.songs.v1', JSON.stringify(seed));
+      if (extra) for (const [k, v] of Object.entries(extra)) if (v != null) w.localStorage.setItem(k, v);
       w.alert = () => {};
       w.confirm = () => true;
       w.prompt = () => null;

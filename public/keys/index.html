@@ -636,6 +636,68 @@ CM7 C | Am7 | Dm7 | G7sus4 G7
 C`;
 const DEFAULT_PATTERNS=["pad","eight","full"];
 
+/* 함께 싣는 곡 — 코드 진행만 (멜로디·가사 없음).
+   처음 열 때와 새 버전이 나올 때 보관함에 없는 곡만 넣는다.
+   사용자가 지운 곡은 다시 넣지 않는다 (kh.builtin 에 넣은 적 있는 id 를 적어둔다). */
+const BUILTIN_SONGS=[
+{id:"s146",no:"146",title:"사랑한다는 말은",writer:"이해인 / 박성훈",meter:"4/4",chart:`[A · 첫 부분]
+G | G | Am | Am7
+D7 | D7 | GM7 | GM7
+
+[A' · 두 번째]
+Am | D | Bm | Em
+C | A7 | Dsus4 | D7
+
+[A'' · 세 번째]
+Am | D | Bm | Em
+C | A7 | Dsus4 | D7
+
+[하이라이트 · 마무리]
+G | Gaug | G6 | G7
+C | A7 | Dsus4 | D7
+Am7 | D7 | Bm | Em
+C | D7 | G | G`},
+{id:"s325",no:"325",title:"첫 성탄",writer:"Old French Carol",meter:"3/4",chart:`[절 · 1~4절]
+D | A7 | G | D
+G | A | D A7 | D
+D | A | G | D
+G | A | D A7 | D
+
+[후렴 · 노엘]
+D | D | G | D
+G | A | D A7 | D`},
+{id:"s204",no:"204",title:"야곱의 축복",writer:"",meter:"4/4",chart:`[절 · 1절]
+Cadd9 | Cadd9 | G/B | G/B G/B G/B A/C#
+Dm | Dm7b5 | C | C C Dm C/E
+F | B/D# | Em | Am
+Dm | Dm/C | G | F/A G/B
+
+[절 · 2절]
+Cadd9 | Cadd9 | G/B | G/B G/B G/B A/C#
+Dm | Dm7b5 | C | C C Dm C/E
+F | B/D# | Em | Am
+Dm | Dm/C | G | F/G F/G F/G G
+
+[후렴 · 첫 번째]
+Cadd9 | G/B | Am | Em/G
+F | C/E | Dm | F/G G
+
+[후렴 · 두 번째 · 마무리]
+Cadd9 | G/B | Am | Em/G
+F | C/E Am | Dm7 G | C`},
+{id:"s131",no:"131",title:"빛과 소금",writer:"마태오 5,13-16 / M. J. Huston",meter:"4/4",chart:`[A]
+G | D7 | C | Dsus4 D
+G | D7 | C | Dsus4 D
+
+[B · 너희는]
+Em | C | G | Dsus4 D
+Em | C | G | Dsus4 D
+
+[A · 마무리]
+G | D7 | C | Dsus4 D
+G | D7 | C | Dsus4 D | G`}
+];
+
 /* ══════════════════════════════════════════════════
    5. 상태 & 파싱
    ════════════════════════════════════════════════ */
@@ -1543,6 +1605,7 @@ function restore(s){
   barOv=s.barOv&&typeof s.barOv==="object"?s.barOv:{};
   melBars=parseMelody($("melody").value);
   renderSettings(); renderAll(); renderInfo(); refreshPicker();
+  if(!Array.isArray(s.secPat)) recommend();   // 함께 싣는 곡처럼 주법이 안 정해진 곡은 추천부터
 }
 function renderInfo(){
   const t=$("iTitle").value.trim(), n=$("iNo").value.trim(), w=$("iWriter").value.trim();
@@ -1621,7 +1684,24 @@ $("bkIn").onclick=()=>{
     if(!lsSet(lib)) songMsg("이 브라우저가 저장을 막고 있습니다 — 주소(https)로 열면 해결됩니다.",true);
     refreshPicker(); renderInfo();
   }
+  addBuiltinSongs();
 })();
+
+/* 함께 싣는 곡 중 아직 보관함에 넣은 적 없는 것만 넣는다 */
+function addBuiltinSongs(){
+  let seen=[];
+  try{ seen=JSON.parse(localStorage.getItem("kh.builtin")||"[]"); }catch(e){}
+  if(!Array.isArray(seen)) seen=[];
+  const have=new Set(lib.map(x=>x&&x.id));
+  const add=BUILTIN_SONGS.filter(b=>!have.has(b.id)&&!seen.includes(b.id));
+  if(!add.length) return 0;
+  add.forEach(b=>lib.push({id:b.id,title:b.title,no:b.no,writer:b.writer,meter:b.meter,chart:b.chart,melody:"",set:{}}));
+  const ok=lsSet(lib);
+  try{ localStorage.setItem("kh.builtin",JSON.stringify([...new Set([...seen,...BUILTIN_SONGS.map(b=>b.id)])])); }catch(e){}
+  refreshPicker();
+  songMsg(`새 곡 ${add.length}개가 보관함에 들어왔습니다 — 맨 위 목록에서 고르세요`+(ok?"":" (저장은 막혔습니다)"),!ok);
+  return add.length;
+}
 
 /* ══════════════════════════════════════════════════
    11. 앱처럼 쓰기 (서비스워커 — 인터넷 없이도 열린다)
