@@ -297,6 +297,7 @@ footer{font-size:11.5px;color:var(--ink-faint);padding:22px 0 8px;line-height:1.
     <div class="set"><label for="sRh">화음 두께</label><select id="sRh"></select></div>
     <div class="set"><label for="sLayer">겹쳐 깔기</label><select id="sLayer"></select></div>
     <div class="set"><label for="sRev">울림</label><input type="range" id="sRev" min="0" max="100" value="36"></div>
+    <div class="set"><label for="sBack">합주 소리</label><select id="sBack"></select></div>
     <div class="set"><label for="sMel">멜로디</label><select id="sMel"></select></div>
     <div class="set"><label for="sMelVol">멜로디 크기</label><input type="range" id="sMelVol" min="0" max="100" value="62"></div>
     <p class="set-note" id="setNote"></p>
@@ -618,6 +619,36 @@ const LAYERS={
 /* 9도를 얹지 않는 코드 (이미 2도·4도가 들어 있거나 색이 깨지는 것들) */
 const NO9=["sus4","7sus4","sus2","add9","dim","m7b5","aug"];
 
+/* 합주 소리 — 드럼·베이스·일렉기타를 흉내 내 같이 울린다.
+   '밴드만' 으로 두면 건반 소리를 빼고 화면만 보여준다 — 직접 쳐 보며 어울리는지 연습하라고. */
+const BACKINGS={
+  off:  {label:"건반만 (밴드 소리 없음)",how:""},
+  band: {label:"밴드와 같이 — 드럼·베이스·기타",how:"드럼·베이스·일렉기타가 같이 울립니다. 건반 소리가 밴드 안에서 어떻게 들리는지 확인하세요. 혼자 들을 땐 풍성해도 밴드 안에선 묻히거나 부딪히는 게 들립니다."},
+  minus:{label:"밴드만 — 건반은 내가 친다",how:"건반 소리를 빼고 밴드만 울립니다. 화면에 짚을 자리는 그대로 나오니 직접 쳐 보세요. 노래(멜로디)를 같이 켜면 실제 합주와 제일 비슷합니다."}
+};
+/* 박자 × 두께(0~4)별로 드럼·베이스·기타가 치는 칸.
+   두께는 그 단락이 곡 안에서 차지하는 자리에서 나온다 (첫 단락은 얇게, 후렴·끝은 두껍게). */
+const BACKING={
+"4/4":[
+  {kick:[],      snare:[],    hat:[],             bass:[0],          gtr:[0],hold:true},
+  {kick:[0],     snare:[4],   hat:[0,2,4,6],      bass:[0,4],        gtr:[0],hold:true},
+  {kick:[0,4],   snare:[2,6], hat:[0,2,4,6],      bass:[0,3,4],      gtr:[2,6]},
+  {kick:[0,3,4], snare:[2,6], hat:[0,1,2,3,4,5,6,7],bass:[0,2,3,4,6],gtr:[0,2,4,6]},
+  {kick:[0,2,3,4,6],snare:[2,6],hat:[0,1,2,3,4,5,6,7],bass:[0,1,2,3,4,5,6,7],gtr:[0,1,2,3,4,5,6,7],crash:true}],
+"3/4":[
+  {kick:[],    snare:[],    hat:[],           bass:[0],     gtr:[0],hold:true},
+  {kick:[0],   snare:[],    hat:[0,2,4],      bass:[0],     gtr:[0],hold:true},
+  {kick:[0],   snare:[2,4], hat:[0,2,4],      bass:[0,4],   gtr:[2,4]},
+  {kick:[0],   snare:[2,4], hat:[0,1,2,3,4,5],bass:[0,2,4], gtr:[0,2,4]},
+  {kick:[0,4], snare:[2,4], hat:[0,1,2,3,4,5],bass:[0,2,4], gtr:[0,1,2,3,4,5],crash:true}],
+"6/8":[
+  {kick:[],    snare:[],    hat:[],           bass:[0],     gtr:[0],hold:true},
+  {kick:[0],   snare:[3],   hat:[0,3],        bass:[0],     gtr:[0],hold:true},
+  {kick:[0],   snare:[3],   hat:[0,1,2,3,4,5],bass:[0,3],   gtr:[0,3]},
+  {kick:[0,2], snare:[3],   hat:[0,1,2,3,4,5],bass:[0,2,3,5],gtr:[0,2,3,5]},
+  {kick:[0,2,5],snare:[3],  hat:[0,1,2,3,4,5],bass:[0,2,3,5],gtr:[0,1,2,3,4,5],crash:true}]
+};
+
 /* ══════════════════════════════════════════════════
    4. 기본 악보 (73번 — 코드 진행만)
    ════════════════════════════════════════════════ */
@@ -706,6 +737,7 @@ let meter="4/4", toneKind="piano", lhMode="root", rhMode="nine";
 let layerKind="pad", revAmt=36, bandMode="band";
 let barOv={};   // 마디별 덮어쓰기 {전체마디번호: {pattern, oct, why}}
 let melMode="with", melVol=62, melBars=[], liveMel=null;
+let backing="off";   // 합주 소리: off · band · minus
 const M=()=>METERS[meter];
 const patKeys=()=>Object.keys(M().patterns);
 const pat=k=>M().patterns[k]||M().patterns[patKeys()[0]];
@@ -959,6 +991,24 @@ function setStatus(t){document.getElementById("status").textContent=t;}
 
 /* ── 소리 엔진 (브라우저 내장 WebAudio만 씀 — 인터넷 없어도 울린다) ── */
 const AUD={ctx:null,master:null,live:[]};
+/* 동시에 울리는 소리 상한 — 넘으면 제일 먼저 끝날 소리를 짧게 줄여 자리를 비운다 (폰 보호) */
+const MAXV=36;
+function makeRoom(){
+  AUD.live=AUD.live.filter(v=>v.end>anow());   // 이미 끝난 소리는 자리를 차지하지 않는다
+  while(AUD.live.length>=MAXV){
+    // 이미 손을 뗀(잦아드는) 소리부터 — 그중 제일 먼저 끝날 것. 없으면 제일 먼저 끝날 소리
+    const now=anow(); let k=-1;
+    AUD.live.forEach((v,i)=>{ if(v.off<=now&&(k<0||v.end<AUD.live[k].end)) k=i; });
+    if(k<0){ k=0; AUD.live.forEach((v,i)=>{ if(v.end<AUD.live[k].end) k=i; }); }
+    const v=AUD.live.splice(k,1)[0], t=anow();
+    try{
+      v.g.gain.cancelScheduledValues(t);
+      v.g.gain.setValueAtTime(Math.max(.0001,v.g.gain.value),t);
+      v.g.gain.exponentialRampToValueAtTime(.0001,t+.03);
+      v.oscs.forEach(o=>{try{o.stop(t+.05)}catch(e){}});
+    }catch(e){}
+  }
+}
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 const anow=()=>AUD.ctx?AUD.ctx.currentTime:0;
 
@@ -968,8 +1018,44 @@ const VOICE={
   ep:   {osc:[["sine",1,1],["sine",3,.24],["sine",7,.07]],  cut:4200,a:.006,d:1.3,s:.07,r:.65,g:.30,rev:.45},
   pad:  {osc:[["sawtooth",1,.5],["sawtooth",1.005,.5],["sawtooth",.5,.35]],cut:1500,a:.40,d:.7,s:.85,r:1.5,g:.11,rev:.75},
   organ:{osc:[["sine",1,1],["sine",2,.55],["sine",3,.32],["sine",4,.16]],cut:3800,a:.015,d:.06,s:.95,r:.13,g:.13,rev:.5},
-  mel:  {osc:[["sine",1,1],["sine",2,.16]],cut:5000,a:.022,d:.35,s:.8,r:.35,g:.5,rev:.3}
+  mel:  {osc:[["sine",1,1],["sine",2,.16]],cut:5000,a:.022,d:.35,s:.8,r:.35,g:.5,rev:.3},
+  /* 합주 소리 — 폰 스피커에서도 들리도록 베이스는 배음을 섞고 한 옥타브 낮게만 */
+  bass: {osc:[["sawtooth",1,.7],["sine",1,1]],cut:700,a:.006,d:.35,s:.6,r:.12,g:.24,rev:.05},
+  gtr:  {osc:[["sawtooth",1,.6],["square",1.002,.35]],cut:2300,a:.003,d:.22,s:.25,r:.12,g:.06,rev:.4}
 };
+
+/* 드럼 — 잡음과 짧은 소리로 만든다 (녹음된 소리를 받지 않으니 인터넷이 없어도 된다) */
+const DRUMS={kick:1,snare:1,hat:1,crash:1};
+function drum(kind,start,vel){
+  if(!AUD.ctx||!AUD.noise) return;
+  const t=Math.max(start,anow()), C=AUD.ctx, oscs=[];
+  const g=C.createGain(); g.connect(AUD.master);
+  const v=Math.max(.0008,vel);
+  let len;
+  if(kind==="kick"){
+    len=.32;
+    const o=C.createOscillator(); o.type="sine";
+    o.frequency.setValueAtTime(120,t); o.frequency.exponentialRampToValueAtTime(42,t+.12);
+    o.connect(g); o.start(t); o.stop(t+len); oscs.push(o);
+    g.gain.setValueAtTime(.9*v,t); g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  }else{
+    len={snare:.18,hat:.05,crash:1.3}[kind];
+    const n=C.createBufferSource(); n.buffer=AUD.noise;
+    const f=C.createBiquadFilter(); f.type="highpass";
+    f.frequency.value={snare:1400,hat:7000,crash:4500}[kind];
+    n.connect(f); f.connect(g); n.start(t); n.stop(t+len); oscs.push(n);
+    const peak={snare:.42,hat:.13,crash:.2}[kind]*v;
+    g.gain.setValueAtTime(peak,t); g.gain.exponentialRampToValueAtTime(.0001,t+len);
+    if(kind==="snare"){   // 몸통 소리
+      const o=C.createOscillator(); o.type="triangle"; o.frequency.value=185;
+      const og=C.createGain(); og.gain.setValueAtTime(.35*v,t); og.gain.exponentialRampToValueAtTime(.0001,t+.09);
+      o.connect(og); og.connect(AUD.master); o.start(t); o.stop(t+.1); oscs.push(o);
+    }
+  }
+  makeRoom();
+  // 때린 뒤 잦아드는 부분부터는 줄여도 티가 안 난다
+  AUD.live.push({g,oscs,end:t+len,off:t+({kick:.12,snare:.07,hat:.02,crash:.35}[kind])});
+}
 
 /* 울림(리버브) — 잔향이 없으면 아무리 잘 쳐도 메마르게 들린다.
    잡음을 지수적으로 감쇠시켜 잔향 응답을 직접 만든다. */
@@ -992,6 +1078,7 @@ function envAt(V,peak,sus,el){
 }
 function snd(kind,midi,start,dur,vel){
   if(!AUD.ctx) return;
+  if(DRUMS[kind]) return drum(kind,start>0?start:anow()+.01,vel);
   const V=VOICE[kind]||VOICE.piano;
   const t=start>0?Math.max(start,anow()):anow()+.01;
   const amp=(kind==="mel") ? (melVol<=0?0:melVol/100) : 1;
@@ -1025,8 +1112,8 @@ function snd(kind,midi,start,dur,vel){
     o.start(t); o.stop(end);
     return o;
   });
-  AUD.live=AUD.live.filter(v=>v.end>anow()-.2);
-  AUD.live.push({g,oscs,end});
+  makeRoom();
+  AUD.live.push({g,oscs,end,off});
 }
 function killVoices(){
   const t=anow();
@@ -1056,6 +1143,9 @@ async function ensureAudio(){
       AUD.revIn=AUD.ctx.createGain();
       const conv=AUD.ctx.createConvolver();
       conv.buffer=makeIR(2.1,2.4);
+      // 드럼용 잡음 (1초 — 돌려 쓴다)
+      AUD.noise=AUD.ctx.createBuffer(1,AUD.ctx.sampleRate,AUD.ctx.sampleRate);
+      {const d=AUD.noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
       const damp=AUD.ctx.createBiquadFilter();
       damp.type="lowpass"; damp.frequency.value=3200;
       AUD.revIn.connect(conv); conv.connect(damp);
@@ -1082,6 +1172,52 @@ function stopAll(){
   document.getElementById("status").textContent="멈췄습니다";
 }
 
+/* 합주 소리 — 한 마디의 드럼·베이스·기타 음을 notes 에 넣는다 */
+function backingLevel(bar){
+  const sec=song[bar.sec]; if(!sec) return 2;
+  // 단락 주법은 밴드 모드에서 한 단계 빼고 고른 것이라, 밴드 전체의 두께로는 되돌려 쓴다
+  const lv=(LEVELS[sec.pattern]??2)+(bandMode==="band"?1:0);
+  return Math.max(0,Math.min(4,lv));
+}
+function gtrNotes(c){
+  const r=50+((((c.root+shift)%12)+12)%12+12-2)%12;   // 50~61 근처
+  const iv=QUAL[c.q].full;
+  return [r+iv[0], r+iv[1], r+iv[2]];
+}
+function backingNotes(bar,next,wall,unit,notes){
+  const MT=M(), STEPS=MT.steps, T=BACKING[meter]||BACKING["4/4"];
+  const last=!next;
+  const lv=backingLevel(bar);
+  const B=last?T[0]:T[lv];
+  const slots=bar.slots, per=STEPS/slots.length;
+  const at=st=>wall+st*unit;
+  const slotAt=st=>slots[Math.min(slots.length-1,Math.floor(st/per))];
+  // 단락이 바뀌는 첫 마디 · 마지막 마디는 심벌로 알린다
+  const first=!flatBars[bar.gi-1]||flatBars[bar.gi-1].sec!==bar.sec;
+  if(last||(first&&lv>=3)||(B.crash&&first)) notes.push({at:at(0),kind:"crash",midi:0,dur:1,vel:.8});
+  if(last) notes.push({at:at(0),kind:"kick",midi:0,dur:.3,vel:.9});
+  // 다음 단락으로 넘어가기 직전 — 스네어로 채운다
+  const fill=!last&&next.sec!==bar.sec&&lv>=2;
+  B.kick.forEach(st=>{ if(!(fill&&st>=STEPS-2)) notes.push({at:at(st),kind:"kick",midi:0,dur:.3,vel:.85}); });
+  B.snare.forEach(st=>{ if(!(fill&&st>=STEPS-2)) notes.push({at:at(st),kind:"snare",midi:0,dur:.2,vel:lv<=1?.5:.8}); });
+  if(fill) for(let st=STEPS-2;st<STEPS;st++) notes.push({at:at(st),kind:"snare",midi:0,dur:.2,vel:.55+.2*(st-STEPS+2)});
+  B.hat.forEach(st=>notes.push({at:at(st),kind:"hat",midi:0,dur:.05,vel:(MT.beatAt.includes(st)?.8:.5)}));
+  // 베이스 — 코드가 바뀌는 칸은 항상 친다
+  const bs=[...new Set([...B.bass,...slots.map((_,i)=>i*per)])].filter(st=>st<STEPS).sort((a,b)=>a-b);
+  bs.forEach((st,i)=>{
+    const nx=i+1<bs.length?bs[i+1]:STEPS;
+    notes.push({at:at(st),kind:"bass",midi:slotAt(st).lh,dur:(nx-st)*unit*.99,vel:MT.beatAt.includes(st)?.85:.65});
+  });
+  // 일렉기타
+  const gs=[...new Set([...B.gtr,...slots.map((_,i)=>i*per)])].filter(st=>st<STEPS).sort((a,b)=>a-b);
+  gs.forEach((st,i)=>{
+    const nx=i+1<gs.length?gs[i+1]:STEPS;
+    const dur=B.hold?(nx-st)*unit*.99:unit*.8;
+    const acc=MT.beatAt.includes(st)&&st!==0;
+    gtrNotes(slotAt(st).chord).forEach((n,k)=>notes.push({at:at(st)+k*.012,kind:"gtr",midi:n,dur,vel:acc?.8:.55}));
+  });
+}
+
 // 마디 배열 재생
 // 수백 개를 한꺼번에 예약하면 폰이 버벅이므로, 0.4초 앞만 내다보며 조금씩 예약한다.
 function playBars(bars,btn,secLabel){
@@ -1092,17 +1228,20 @@ function playBars(bars,btn,secLabel){
     const beat=60/bpm, unit=beat*MT.unit;
     if(btn){btn.dataset.idle=btn.dataset.idle||btn.textContent;btn.classList.add("on");btn.textContent="■ 정지";}
     const melOn = melMode!=="off" && melBars.some(b=>b&&b.length);
-    const chordOn = melMode!=="only";
+    const bandOn = backing!=="off";
+    const chordOn = melMode!=="only" && backing!=="minus";   // 건반 소리
     setStatus((secLabel?secLabel+" · ":"")
-      + (chordOn?pat(bars[0].pattern).name+" · "+TONES[toneKind]:"멜로디만")
-      + (melOn&&chordOn?" + 멜로디":""));
+      + (chordOn?pat(bars[0].pattern).name+" · "+TONES[toneKind]:bandOn?"건반 빼고":"멜로디만")
+      + (bandOn?" + 밴드":"")
+      + (melOn&&(chordOn||bandOn)?" + 멜로디":""));
 
     const notes=[];   // {at,kind,midi,dur,vel}
     const ui=[];      // {at,fn}
     let wall=0;
 
-    bars.forEach(bar=>{
+    bars.forEach((bar,bi)=>{
       const P=pat(bar.pattern), slots=bar.slots, per=STEPS/slots.length;
+      if(bandOn) backingNotes(bar,bars[bi+1],wall,unit,notes);
       const sel=`.bar[data-s="${bar.sec}"][data-i="${bar.idx}"]`;
       ui.push({at:wall,fn:()=>{
         document.querySelectorAll(".bar.live").forEach(b=>b.classList.remove("live"));
@@ -1454,10 +1593,12 @@ function renderSettings(){
   fill("sMel",MELMODES,melMode,v=>v);
   fill("sLayer",LAYERS,layerKind,v=>v.label);
   fill("sBand",BANDS,bandMode,v=>v.label);
+  fill("sBack",BACKINGS,backing,v=>v.label);
   const note=[BANDS[bandMode].how];
   if(RHMODES[rhMode].how) note.push(RHMODES[rhMode].how);
   if(LAYERS[layerKind].how) note.push(LAYERS[layerKind].how);
   note.push(LHMODES[lhMode].how);
+  if(BACKINGS[backing].how) note.push(BACKINGS[backing].how);
   if(melMode!=="off"&&!melBars.some(b=>b&&b.length))
     note.push("멜로디는 아직 비어 있습니다 — 맨 아래 '멜로디 넣기'에서 넣으세요.");
   document.getElementById("setNote").innerHTML=
@@ -1479,6 +1620,7 @@ function renderSettings(){
   w.style.display=warn.length?"block":"none";
 }
 document.getElementById("sMel").onchange=e=>{stopAll();melMode=e.target.value;renderSettings();};
+document.getElementById("sBack").onchange=e=>{stopAll();backing=e.target.value;renderSettings();};
 document.getElementById("sLayer").onchange=e=>{stopAll();layerKind=e.target.value;renderSettings();
   ensureAudio().then(()=>{[60,64,67,71].forEach(n=>{snd(toneKind,n,0,1.4,.45);
     if(layerKind!=="none") snd(layerKind,n,0,1.6,.6);});});};
@@ -1574,7 +1716,7 @@ function snapshot(){
     meter, chart:$("chart").value, melody:$("melody").value,
     secPat:song.map(s=>s.pattern), secWhy:song.map(s=>s.why||""),
     barOv:JSON.parse(JSON.stringify(barOv)),
-    set:{bandMode,toneKind,lhMode,rhMode,layerKind,revAmt,melMode,melVol,bpm,shift}
+    set:{bandMode,toneKind,lhMode,rhMode,layerKind,revAmt,melMode,melVol,bpm,shift,backing}
   };
 }
 function restore(s){
@@ -1590,6 +1732,7 @@ function restore(s){
   rhMode=RHMODES[t.rhMode]?t.rhMode:rhMode;
   layerKind=LAYERS[t.layerKind]?t.layerKind:layerKind;
   melMode=MELMODES[t.melMode]?t.melMode:melMode;
+  backing=BACKINGS[t.backing]?t.backing:backing;
   if(typeof t.revAmt==="number") revAmt=t.revAmt;
   if(typeof t.melVol==="number") melVol=t.melVol;
   if(typeof t.bpm==="number") bpm=t.bpm;

@@ -37,6 +37,9 @@ function installFakeAudio(w) {
     createOscillator() {
       return node({ type: 'sine', frequency: param(440), start() { stats.oscStarted++; }, stop() {} });
     }
+    createBufferSource() {
+      return node({ buffer: null, start() { stats.oscStarted++; }, stop() {} });
+    }
     createBuffer(ch, len) {
       const data = Array.from({ length: ch }, () => new Float32Array(len));
       return { getChannelData: i => data[i] };
