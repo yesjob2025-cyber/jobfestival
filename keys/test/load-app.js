@@ -31,6 +31,7 @@ function installFakeAudio(w) {
     constructor() { this.sampleRate = 8000; this.state = 'running'; this.destination = node(); }
     get currentTime() { return clock.t; }
     resume() { this.state = 'running'; return Promise.resolve(); }
+    suspend() { this.state = 'suspended'; return Promise.resolve(); }
     createGain() { return node({ gain: param(1) }); }
     createBiquadFilter() { return node({ type: 'lowpass', frequency: param(350), Q: param(1) }); }
     createConvolver() { return node({ buffer: null }); }

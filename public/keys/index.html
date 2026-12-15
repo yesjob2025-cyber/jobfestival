@@ -119,6 +119,13 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 .now-ly b{font-weight:700;color:var(--ditto)}
 .kbd-box{background:var(--paper-2);border:1px solid var(--rule);border-radius:var(--r);padding:9px 8px 8px;box-shadow:0 1px 0 var(--rule)}
 svg.kbd{display:block;width:100%;height:auto}
+/* 건반 아래 계이름 — 금색은 움직이는 손가락 (그림과 같은 색) */
+.names{margin-top:8px;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:14px;line-height:1.5;padding:7px 10px;background:var(--paper-2);border:1px solid var(--rule);border-radius:8px}
+.names dt{font-size:11.5px;color:var(--ink-soft);padding-top:2px;white-space:nowrap}
+.names dd{margin:0;font-weight:600;letter-spacing:.02em}
+.names dd span{display:inline-block;margin-right:9px}
+.names dd small{font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:400;color:var(--ink-faint);margin-left:2px}
+.names .lh{color:var(--lh)} .names .held{color:var(--ditto)} .names .mv{color:var(--gold)} .names .mel{color:var(--mel)}
 .legend{display:flex;gap:6px 13px;margin-top:7px;font-size:10.5px;color:var(--ink-soft);flex-wrap:wrap;padding:0 2px}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 
@@ -250,6 +257,8 @@ textarea{
 }
 .dock-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
 .dock .play{padding:10px 20px;font-size:14px;flex-shrink:0}
+.dock .play.pause{background:var(--ink)}
+.dock .play.pause.held{background:var(--ditto)}   /* 금색은 움직이는 손가락에만 */
 .dock .st{font-size:12px;color:var(--ink-soft);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 footer{font-size:11.5px;color:var(--ink-faint);padding:22px 0 8px;line-height:1.7;border-top:1px solid var(--rule);margin-top:26px}
 
@@ -316,6 +325,7 @@ footer{font-size:11.5px;color:var(--ink-faint);padding:22px 0 8px;line-height:1.
     </div>
     <div class="now-ly" id="nowLy"></div>
     <div class="kbd-box"><svg class="kbd" id="kbd" viewBox="0 0 700 152" preserveAspectRatio="xMidYMid meet"></svg></div>
+    <dl class="names" id="names" aria-live="polite"></dl>
     <div class="legend">
       <span><i style="background:var(--lh)"></i><span id="lgLh">왼손</span></span>
       <span><i style="background:var(--ditto)"></i>그대로</span>
@@ -406,6 +416,7 @@ footer{font-size:11.5px;color:var(--ink-faint);padding:22px 0 8px;line-height:1.
 <div class="dock"><div class="dock-in">
   <button class="play" id="soundOn" style="background:var(--gold)">🔊 소리 테스트</button>
   <button class="play" id="playAll">▶ 처음부터</button>
+  <button class="play pause" id="pauseBtn" style="display:none">⏸ 잠시 멈춤</button>
   <span class="st" id="status">소리 테스트를 먼저 눌러보세요</span>
 </div></div>
 
@@ -892,6 +903,20 @@ const LOW=36,HIGH=84,WW=24.5,WH=126,BW=15,BH=79;
 const isBlack=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
 function whiteIndex(mid){let n=0;for(let m=LOW;m<mid;m++) if(!isBlack(m))n++;return n;}
 
+/* 계이름 — 실제 건반 그대로 (도 = C). 조옮김하면 바뀐 건반 이름이 나온다 */
+const KO=["도","도♯","레","레♯","미","파","파♯","솔","솔♯","라","라♯","시"];
+const KO_FLAT=["도","레♭","레","미♭","미","파","솔♭","솔","라♭","라","시♭","시"];
+function koName(m){ const pc=((m%12)+12)%12; return (useFlat(shift)?KO_FLAT:KO)[pc]; }
+function nameSpan(m,cls){ return `<span class="${cls}">${koName(m)}<small>${noteName(m,useFlat(shift))}</small></span>`; }
+function renderNames(lh,rh,mv,mel){
+  const el=document.getElementById("names"); if(!el) return;
+  const L=[...lh].sort((a,b)=>a-b), R=[...(rh||[])].sort((a,b)=>a-b);
+  const moved=new Set(mv?mv.moved:[]);
+  let h=`<dt>왼손</dt><dd>${L.length?L.map(m=>nameSpan(m,"lh")).join(""):'<span class="lh">— (안 침)</span>'}</dd>`;
+  h+=`<dt>오른손</dt><dd>${R.map(m=>nameSpan(m,moved.has(m)?"mv":"held")).join("")}</dd>`;
+  if(mel!=null) h+=`<dt>노래</dt><dd>${nameSpan(mel,"mel")}</dd>`;
+  el.innerHTML=h;
+}
 function drawKeyboard(lh,rh,mv,mel){
   const lhSet=new Set(Array.isArray(lh)?lh:(lh==null?[]:[lh]));
   const melNote=(mel===undefined?liveMel:mel);
@@ -939,6 +964,7 @@ function drawKeyboard(lh,rh,mv,mel){
     h+=`<polygon points="${x-5.5},6 ${x+5.5},6 ${x},15" fill="var(--mel)"/>`;
   }
   svg.innerHTML=h;
+  renderNames(lhSet,rh,mv,melNote);
 }
 
 let curSlot=null;
@@ -1161,7 +1187,31 @@ async function ensureAudio(){
 ["pointerdown","touchstart"].forEach(ev=>
   window.addEventListener(ev,()=>ensureAudio(),{once:true,passive:true}));
 
+/* 잠시 멈춤 — 오디오 시계를 세운다. 예약해 둔 소리와 화면이 그 자리에서 같이 멈췄다가 그대로 이어진다 */
+function setPauseUI(on,held){
+  const b=document.getElementById("pauseBtn"), s=document.getElementById("soundOn");
+  if(!b) return;
+  b.style.display=on?"":"none"; s.style.display=on?"none":"";
+  b.classList.toggle("held",!!held);
+  b.textContent=held?"▶ 계속":"⏸ 잠시 멈춤";
+}
+function togglePause(){
+  if(!playing||!AUD.ctx) return;
+  if(playing.paused){
+    playing.paused=false;
+    AUD.ctx.resume().catch(()=>{});
+    setPauseUI(true,false);
+    setStatus(playing.label||"이어서 재생합니다");
+  }else{
+    playing.paused=true;
+    AUD.ctx.suspend().catch(()=>{});
+    setPauseUI(true,true);
+    setStatus("잠시 멈춤 — 건반을 보고 짚어 보세요. ▶ 계속 을 누르면 그 자리부터 이어집니다");
+  }
+}
 function stopAll(){
+  if(playing&&playing.paused&&AUD.ctx) AUD.ctx.resume().catch(()=>{});
+  setPauseUI(false);
   if(playing&&playing.interval) clearInterval(playing.interval);
   playing=null;
   killVoices();
@@ -1321,7 +1371,8 @@ function playBars(bars,btn,secLabel){
       while(uj<ui.length && ui[uj].at<=el+.015) ui[uj++].fn();
       if(ni>=notes.length && uj>=ui.length && el>total+1.2) stopAll();
     };
-    playing={interval:setInterval(tick,40)};
+    playing={interval:setInterval(tick,40),paused:false,label:document.getElementById("status").textContent};
+    setPauseUI(true,false);
     tick();
   });
 }
@@ -1653,6 +1704,15 @@ document.getElementById("soundOn").onclick=async()=>{
 };
 document.getElementById("up").onclick=()=>{if(shift<6){shift++;renderAll();}};
 document.getElementById("down").onclick=()=>{if(shift>-6){shift--;renderAll();}};document.getElementById("tempo").oninput=e=>{bpm=+e.target.value;document.getElementById("tempoVal").textContent=bpm;};
+document.getElementById("pauseBtn").onclick=togglePause;
+/* PC 에서는 스페이스바로도 멈춤/계속 */
+document.addEventListener("keydown",e=>{
+  if(e.code!=="Space"&&e.key!==" ") return;
+  const t=e.target, tag=t&&t.tagName;
+  if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||tag==="BUTTON"||(t&&t.isContentEditable)) return;
+  if(!playing) return;
+  e.preventDefault(); togglePause();
+});
 document.getElementById("playAll").onclick=e=>{
   const b=e.target;
   if(b.classList.contains("on")){stopAll();return;}
