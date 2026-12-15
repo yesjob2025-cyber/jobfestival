@@ -173,6 +173,13 @@ select{
   background:#fff;border:1px solid var(--rule);color:var(--ink-faint);
 }
 .barctl .octb.on{background:var(--gold-wash);border-color:var(--gold);color:var(--gold)}
+/* 여기부터 듣기 */
+.barctl .fromb{
+  flex:0 0 auto;font:inherit;font-size:11px;font-weight:600;line-height:1;
+  padding:4px 7px;border-radius:6px;cursor:pointer;
+  background:var(--ditto-wash);border:1px solid var(--ditto-soft);color:var(--ditto);
+}
+.barctl .fromb:active{background:var(--ditto);color:#fff}
 .bar .ch{display:flex;gap:9px;flex-wrap:wrap;margin-top:2px}
 .bar .ch span{font-family:"IBM Plex Mono",monospace;font-size:15.5px;font-weight:600;letter-spacing:-.02em}
 .bar .ch span .sup{font-size:.62em;vertical-align:super}
@@ -1270,7 +1277,15 @@ function backingNotes(bar,next,wall,unit,notes){
 
 // 마디 배열 재생
 // 수백 개를 한꺼번에 예약하면 폰이 버벅이므로, 0.4초 앞만 내다보며 조금씩 예약한다.
-function playBars(bars,btn,secLabel){
+function playFrom(g){
+  const bars=flatBars.slice(g);
+  if(!bars.length) return;
+  const btn=document.getElementById("playAll");
+  btn.dataset.idle="▶ 처음부터";
+  playBars(bars,btn,(g+1)+"마디부터",{countIn:true});
+}
+function playBars(bars,btn,secLabel,opts){
+  opts=opts||{};
   stopAll();
   ensureAudio().then(()=>{
     if(!AUD.ctx){setStatus("소리 테스트를 먼저 눌러주세요");return;}
@@ -1288,6 +1303,26 @@ function playBars(bars,btn,secLabel){
     const notes=[];   // {at,kind,midi,dur,vel}
     const ui=[];      // {at,fn}
     let wall=0;
+
+    // 중간부터 들어갈 땐 한 마디 세고 시작한다 — 그동안 첫 코드를 건반에 미리 보여준다
+    if(opts.countIn){
+      const first=bars[0], sel0=`.bar[data-s="${first.sec}"][data-i="${first.idx}"]`;
+      ui.push({at:0,fn:()=>{
+        showChord(first.slots[0]);
+        document.querySelectorAll(".bar.live").forEach(b=>b.classList.remove("live"));
+        const el=document.querySelector(sel0);
+        if(el){el.classList.add("live"); if(el.scrollIntoView) el.scrollIntoView({block:"center",behavior:"smooth"});}
+      }});
+      const COUNT=["하나","둘","셋","넷","다섯","여섯"];
+      MT.beatAt.forEach((st,i)=>{
+        notes.push({at:st*unit,kind:"hat",midi:0,dur:.05,vel:i===0?1:.75});
+        notes.push({at:st*unit,kind:"kick",midi:0,dur:.3,vel:i===0?.5:.25});
+        ui.push({at:st*unit,fn:()=>setStatus("준비 — "+COUNT[i]+(i===MT.beatAt.length-1?" … 시작":""))});
+      });
+      wall=STEPS*unit;
+      const label=document.getElementById("status").textContent;
+      ui.push({at:wall,fn:()=>setStatus(label)});
+    }
 
     bars.forEach((bar,bi)=>{
       const P=pat(bar.pattern), slots=bar.slots, per=STEPS/slots.length;
@@ -1421,6 +1456,7 @@ function renderSections(){
           <div class="grid8">${cells}</div>
           ${bar.why?`<div class="pt-why">${bar.why}</div>`:""}
           <div class="barctl">
+            <button class="fromb" data-g="${bar.gi}" title="여기부터 듣기" aria-label="${bar.gi+1}마디부터 듣기">▶</button>
             <select class="bp" data-g="${bar.gi}">${patKeys().map(k=>
               `<option value="${k}"${k===bar.pattern?" selected":""}>${SHORT[k]||M().patterns[k].name}</option>`).join("")}</select>
             <button class="octb${bar.oct?" on":""}" data-g="${bar.gi}" title="오른손 한 옥타브 위">8va</button>
@@ -1444,6 +1480,8 @@ function renderSections(){
     barOv[g]=Object.assign({},barOv[g],{pattern:e.target.value,why:"직접 고름"});
     stopAll();computeVoicings();renderSections();
   });
+  /* 마디의 ▶ — 그 마디부터 끝까지. 한 마디 세고(하나 둘 셋 넷) 들어간다 */
+  host.querySelectorAll(".fromb").forEach(b=>b.onclick=()=>playFrom(+b.dataset.g));
   host.querySelectorAll(".octb").forEach(b=>b.onclick=()=>{
     const g=+b.dataset.g;
     const on=!(barOv[g]&&barOv[g].oct);

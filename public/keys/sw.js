@@ -3,7 +3,7 @@
    그래야 새 버전을 올렸을 때 바로 반영되고, 인터넷이 없어도 열린다.
    나머지 파일과 글꼴은 저장본을 먼저 쓴다. */
 
-const VERSION = "v4";
+const VERSION = "v5";
 const SHELL   = "shell-" + VERSION;
 const RUNTIME = "runtime-" + VERSION;
 
