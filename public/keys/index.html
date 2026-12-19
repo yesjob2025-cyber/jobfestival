@@ -462,15 +462,17 @@ function parseChord(txt){
   root=((root%12)+12)%12;
   let q=m[3].trim(); if(ALIAS[q]!==undefined)q=ALIAS[q];
   if(QUAL[q]===undefined) q="";
-  let bass=root;
-  if(m[4]){const b=/^([A-G])([#b]?)$/.exec(m[4]); if(b) bass=(((PC[b[1]]+(b[2]==="#"?1:b[2]==="b"?-1:0))%12)+12)%12;}
-  return {root,q,bass,text:txt.trim()};
+  let bass=root, bassAcc=m[2];
+  if(m[4]){const b=/^([A-G])([#b]?)$/.exec(m[4]); if(b){ bass=(((PC[b[1]]+(b[2]==="#"?1:b[2]==="b"?-1:0))%12)+12)%12; bassAcc=b[2]; }}
+  // 악보에 적힌 ♯/♭ — 조옮김 안 했을 땐 적힌 그대로 보여준다 (Cm/E♭ 을 Cm/D♯ 로 바꾸지 않게)
+  return {root,q,bass,text:txt.trim(),rootAcc:m[2],bassAcc};
 }
 const noteName=(mid,flat)=>(flat?FLAT:SHARP)[((mid%12)+12)%12];
 function chordLabel(c,shift){
-  const r=noteName(c.root+shift, useFlat(shift));
+  const asWritten=acc=>shift===0&&acc?acc==="b":useFlat(shift);
+  const r=noteName(c.root+shift, asWritten(c.rootAcc));
   let s=r+c.q.replace("M7","M7");
-  if(c.bass!==c.root) s+="/"+noteName(c.bass+shift,useFlat(shift));
+  if(c.bass!==c.root) s+="/"+noteName(c.bass+shift,asWritten(c.bassAcc));
   return s;
 }
 function chordHTML(c,shift){
@@ -481,7 +483,23 @@ function chordHTML(c,shift){
       : "<span class='sup'>"+x+"</span>");
 }
 const FLATKEYS=[1,3,5,8,10]; // Db Eb F Ab Bb 계열은 ♭ 표기
-function useFlat(shift){return FLATKEYS.includes(((shift%12)+12)%12);}
+/* 곡의 원래 조. songKey 에 적혀 있으면("G") 그것, 없으면 마지막 코드로 짐작한다.
+   예전엔 모든 곡을 C장조로 보고 조 이름을 셌다 — D장조 곡을 두 키 내리면 C장조인데 B♭으로 보였다 */
+let songKey=null;
+function keyInfo(){
+  if(songKey){ const c=parseChord(songKey); if(c) return {pc:c.root,minor:c.q==="m"}; }
+  for(let i=song.length-1;i>=0;i--){
+    const bars=song[i].bars; if(!bars.length) continue;
+    const bar=bars[bars.length-1], c=bar[bar.length-1].chord;
+    return {pc:c.root,minor:["m","m7","m6"].includes(c.q)};
+  }
+  return {pc:0,minor:false};
+}
+/* ♭ 으로 쓸지 — 지금 울리는 조(원래 조 + 조옮김) 기준. 단조는 나란한조(장조)로 본다 */
+function useFlat(sh){
+  const k=keyInfo(), major=(k.pc+(k.minor?3:0)+sh)%12;
+  return FLATKEYS.includes((major+12)%12);
+}
 
 /* ══════════════════════════════════════════════════
    2. 보이싱 — 손이 제일 적게 움직이는 자리 고르기
@@ -689,7 +707,7 @@ const DEFAULT_PATTERNS=["pad","eight","full"];
    처음 열 때와 새 버전이 나올 때 보관함에 없는 곡만 넣는다.
    사용자가 지운 곡은 다시 넣지 않는다 (kh.builtin 에 넣은 적 있는 id 를 적어둔다). */
 const BUILTIN_SONGS=[
-{id:"s146",no:"146",title:"사랑한다는 말은",writer:"이해인 / 박성훈",meter:"4/4",chart:`[A · 첫 부분]
+{id:"s146",key:"G",no:"146",title:"사랑한다는 말은",writer:"이해인 / 박성훈",meter:"4/4",chart:`[A · 첫 부분]
 G | G | Am | Am7
 D7 | D7 | GM7 | GM7
 
@@ -706,7 +724,7 @@ G | Gaug | G6 | G7
 C | A7 | Dsus4 | D7
 Am7 | D7 | Bm | Em
 C | D7 | G | G`},
-{id:"s325",no:"325",title:"첫 성탄",writer:"Old French Carol",meter:"3/4",chart:`[절 · 1~4절]
+{id:"s325",key:"D",no:"325",title:"첫 성탄",writer:"Old French Carol",meter:"3/4",chart:`[절 · 1~4절]
 D | A7 | G | D
 G | A | D A7 | D
 D | A | G | D
@@ -715,7 +733,7 @@ G | A | D A7 | D
 [후렴 · 노엘]
 D | D | G | D
 G | A | D A7 | D`},
-{id:"s204",no:"204",title:"야곱의 축복",writer:"",meter:"4/4",chart:`[절 · 1절]
+{id:"s204",key:"C",no:"204",title:"야곱의 축복",writer:"",meter:"4/4",chart:`[절 · 1절]
 Cadd9 | Cadd9 | G/B | G/B G/B G/B A/C#
 Dm | Dm7b5 | C | C C Dm C/E
 F | B/D# | Em | Am
@@ -734,7 +752,7 @@ F | C/E | Dm | F/G G
 [후렴 · 두 번째 · 마무리]
 Cadd9 | G/B | Am | Em/G
 F | C/E Am | Dm7 G | C`},
-{id:"s131",no:"131",title:"빛과 소금",writer:"마태오 5,13-16 / M. J. Huston",meter:"4/4",chart:`[A]
+{id:"s131",key:"G",no:"131",title:"빛과 소금",writer:"마태오 5,13-16 / M. J. Huston",meter:"4/4",chart:`[A]
 G | D7 | C | Dsus4 D
 G | D7 | C | Dsus4 D
 
@@ -744,7 +762,61 @@ Em | C | G | Dsus4 D
 
 [A · 마무리]
 G | D7 | C | Dsus4 D
-G | D7 | C | Dsus4 D | G`}
+G | D7 | C | Dsus4 D | G`},
+{id:"s-toesa",no:"",title:"퇴사할께요",writer:"소연 (SOYEON)",meter:"4/4",key:"G",bpm:120,
+ note:"원곡 A장조를 G키로 (두 키 내림). D.S. al Coda 를 연주 순서대로 펼침",chart:`[인트로]
+G B/F# | Em7 Cm/Eb | G B | C D
+
+[A · 1절]
+G | G | Em7 | Em7
+CM7 | CM7 | D | D
+
+[B · 1절]
+G | B7 | Em7 | D G
+C | G/B Em7 | Am Bm C A/C# | D
+
+[후렴 · 1]
+G | Bm7 | Em7 | Bm7
+C | Bm7 Em7 | Am Bm C C | D
+CM7 | D7/C | G D/F# | E
+Am Bm C A/C# | D
+
+[라라라 · 1]
+G B | C D | G B | C D
+
+[A · 2절]
+G | G | Em7 | Em7
+CM7 | CM7 | D | D
+
+[B · 2절]
+G | B7 | Em7 | D G
+C | G/B Em7 | Am Bm C A/C# | D
+
+[후렴 · 2]
+G | Bm7 | Em7 | Bm7
+C | Bm7 Em7 | Am Bm C C | D
+CM7 | D7/C | G D/F# | E
+Am Bm C A/C# | D
+
+[라라라 · 2]
+G B | C D | G B | C D
+
+[브리지]
+CM7 | D7/C | Bm7 | Em7
+Am7 | D7sus4 | G G/F# | Dm Dm G7sus4 G7
+CM7 | B7 | Em7 Em7/D | A/C#
+Am Bm C C | Dsus4
+
+[간주]
+G | G | B7 | B7
+Em7 | Em7 | Dm7 | G7
+
+[마지막 후렴]
+CM7 | D7/C | G D/F# | E
+Am Bm C A/C# | D
+
+[아웃트로]
+G B | C D | G B | C D`}
 ];
 
 /* ══════════════════════════════════════════════════
@@ -1655,9 +1727,9 @@ function renderTip(){
 function renderAll(){
   computeVoicings();
   renderSections();renderDict();renderTip();
-  const kn=noteName(shift,useFlat(shift));
-  document.getElementById("keyName").textContent=kn;
-  document.getElementById("mKey").innerHTML="<b>"+kn+"</b>장조";
+  const k=keyInfo(), kn=noteName(k.pc+shift,useFlat(shift));
+  document.getElementById("keyName").textContent=kn+(k.minor?"m":"");
+  document.getElementById("mKey").innerHTML="<b>"+kn+"</b>"+(k.minor?"단조":"장조");
   document.getElementById("mBars").textContent=flatBars.length+"마디";
   if(flatBars.length) showChord(flatBars[0].slots[0]);
 }
@@ -1811,7 +1883,7 @@ function snapshot(){
     id:curId||("s"+Date.now()),
     title:$("iTitle").value.trim()||"제목 없는 곡",
     no:$("iNo").value.trim(), writer:$("iWriter").value.trim(),
-    meter, chart:$("chart").value, melody:$("melody").value,
+    meter, key:songKey, chart:$("chart").value, melody:$("melody").value,
     secPat:song.map(s=>s.pattern), secWhy:song.map(s=>s.why||""),
     barOv:JSON.parse(JSON.stringify(barOv)),
     set:{bandMode,toneKind,lhMode,rhMode,layerKind,revAmt,melMode,melVol,bpm,shift,backing}
@@ -1822,6 +1894,7 @@ function restore(s){
   curId=s.id;
   $("iTitle").value=s.title||""; $("iNo").value=s.no||""; $("iWriter").value=s.writer||"";
   meter = METERS[s.meter]?s.meter:"4/4";
+  songKey = (typeof s.key==="string"&&parseChord(s.key))?s.key:null;
   $("chart").value=s.chart||""; $("melody").value=s.melody||"";
   const t=s.set||{};
   bandMode=BANDS[t.bandMode]?t.bandMode:bandMode;
@@ -1936,7 +2009,8 @@ function addBuiltinSongs(){
   const have=new Set(lib.map(x=>x&&x.id));
   const add=BUILTIN_SONGS.filter(b=>!have.has(b.id)&&!seen.includes(b.id));
   if(!add.length) return 0;
-  add.forEach(b=>lib.push({id:b.id,title:b.title,no:b.no,writer:b.writer,meter:b.meter,chart:b.chart,melody:"",set:{}}));
+  add.forEach(b=>lib.push({id:b.id,title:b.title,no:b.no,writer:b.writer,meter:b.meter,key:b.key||null,
+    chart:b.chart,melody:"",set:b.bpm?{bpm:b.bpm}:{}}));
   const ok=lsSet(lib);
   try{ localStorage.setItem("kh.builtin",JSON.stringify([...new Set([...seen,...BUILTIN_SONGS.map(b=>b.id)])])); }catch(e){}
   refreshPicker();
