@@ -59,3 +59,19 @@ test('♯/♭ — 조옮김 안 했을 땐 악보에 적힌 그대로, 옮기면
     assert.equal(lbl(0, 1, 1), 'C/G');
   } finally { w.close(); }
 });
+
+test('템포 — 160까지 올리고, 저장한 템포가 다시 열림', async () => {
+  const w = await loadApp();
+  try {
+    const t = w.document.getElementById('tempo');
+    assert.equal(t.max, '160');
+    t.value = '156'; t.dispatchEvent(new w.Event('input'));
+    assert.equal(w.eval('bpm'), 156);
+    assert.equal(w.document.getElementById('tempoVal').textContent, '156');
+    const snap = w.eval('JSON.stringify(snapshot())');
+    w.eval('restore(lib.find(s=>s.id==="s325"))');
+    w.eval(`restore(${snap})`);
+    assert.equal(w.eval('bpm'), 156);
+    assert.equal(t.value, '156', '슬라이더도 156 자리 (132에서 잘리지 않음)');
+  } finally { w.close(); }
+});
