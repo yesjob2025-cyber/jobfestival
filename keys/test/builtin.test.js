@@ -23,7 +23,7 @@ test('함께 싣는 곡 — 코드만 들어 있음 (가사·멜로디 없음)',
 test('함께 싣는 곡 — 모든 코드가 적은 그대로 읽히고 마디 수가 맞음', async () => {
   const w = await loadApp();
   try {
-    const want = { s146: 40, s325: 24, s204: 48, s131: 25 };
+    const want = { s146: 40, s325: 24, s204: 48, s131: 25, 's-toesa': 104 };
     for (const b of J(w, 'BUILTIN_SONGS')) {
       w.__b = b;
       w.eval('meter=__b.meter; song=parseChart(__b.chart); barOv={}; shift=0; computeVoicings();');
@@ -43,10 +43,11 @@ test('처음 열면 기본 곡 + 함께 싣는 곡 4개가 보관함에 들어�
   const w = await loadApp();
   try {
     const ids = J(w, 'lib.map(s=>s.id)');
-    assert.equal(ids.length, 5);
+    const n = w.eval('BUILTIN_SONGS.length');
+    assert.equal(ids.length, 1 + n);
     IDS.forEach(id => assert.ok(ids.includes(id), id));
-    assert.equal(w.document.querySelectorAll('#songPick option').length, 6);
-    assert.ok(JSON.parse(w.localStorage.getItem('keyboard-helper.songs.v1')).length === 5);
+    assert.equal(w.document.querySelectorAll('#songPick option').length, 2 + n);
+    assert.equal(JSON.parse(w.localStorage.getItem('keyboard-helper.songs.v1')).length, 1 + n);
   } finally { w.close(); }
 });
 
@@ -56,10 +57,11 @@ test('기존 보관함이 있는 사람에게도 새 곡이 들어오고, 고친
   const w = await loadApp({ seed: [old, mine] });
   try {
     const lib = J(w, 'lib');
-    assert.equal(lib.length, 5);
+    const n = w.eval('BUILTIN_SONGS.length');
+    assert.equal(lib.length, 2 + n - 1);
     assert.equal(lib.find(s => s.id === 's131').title, '빛과 소금 (내 버전)');
     assert.equal(lib.find(s => s.id === 's131').chart, 'G | C');
-    assert.match(w.document.getElementById('songMsg').textContent, /새 곡 3개/);
+    assert.match(w.document.getElementById('songMsg').textContent, new RegExp('새 곡 ' + (n - 1) + '개'));
   } finally { w.close(); }
 });
 
@@ -74,7 +76,7 @@ test('지운 곡은 다시 들어오지 않음, 다시 열어도 중복 없음',
   const w = await loadApp({ seed: JSON.parse(store), extra: { 'kh.builtin': seen } });
   try {
     const ids = J(w, 'lib.map(s=>s.id)');
-    assert.equal(ids.length, 4);
+    assert.equal(ids.length, w.eval('BUILTIN_SONGS.length'));
     assert.ok(!ids.includes('s325'), '지운 첫 성탄이 다시 들어왔습니다');
     assert.equal(new Set(ids).size, ids.length);
   } finally { w.close(); }
