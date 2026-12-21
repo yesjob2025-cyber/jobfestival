@@ -441,6 +441,44 @@ textarea:focus,input:focus,select:focus{outline:0;border-color:var(--ink);backgr
 .dayhdr{display:flex;gap:3px;justify-content:flex-end;font-size:9.5px;color:var(--soft);margin-bottom:2px}
 .dayhdr span{width:17px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.mhd{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}
+.mhd b{font-size:16px}
+.mhd button{border:1px solid var(--rule);background:#fff;border-radius:10px;width:36px;height:32px;font:inherit;font-size:16px;cursor:pointer;color:var(--ink)}
+.msum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.msum>div{border:1px solid var(--rule);border-radius:12px;padding:8px 4px;background:#FAFAF8;text-align:center}
+.msum .k{font-size:10px;color:var(--soft);font-weight:600}
+.msum .v{font-size:16px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.msum .v small{font-size:10.5px;color:var(--soft);font-weight:600}
+.mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mcal .dh{font-size:10px;color:var(--soft);text-align:center;font-weight:600;padding-bottom:2px}
+.mcal .dh:first-child{color:#C0424F}.mcal .dh:nth-child(7){color:#2F6FE8}
+.mcal .d{aspect-ratio:1/1.05;border-radius:9px;border:1px solid var(--rule);background:#fff;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;cursor:pointer;font:inherit;padding:0;color:var(--ink);min-width:0}
+.mcal .d .n{font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.mcal .d .p{font-size:9px;color:var(--soft);font-variant-numeric:tabular-nums;min-height:11px}
+.mcal .d.lo{background:#FBF3E4;border-color:#F1DDB7}
+.mcal .d.mid{background:#DDF1E6;border-color:#B9E3CE}
+.mcal .d.hi{background:#2F9E77;border-color:#2F9E77;color:#fff}.mcal .d.hi .p{color:#E4F5EC}
+.mcal .d.fut{background:transparent;border-style:dashed;cursor:default;color:#B6BCC6}
+.mcal .d.today{box-shadow:0 0 0 2px var(--ink)}
+.mleg{display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--soft);margin:8px 0 4px}
+.mleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid var(--rule)}
+.mgrp .r{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px}
+.mgrp .r b{width:34px;font-size:12px}
+.mgrp .r .t{flex:1;height:8px;border-radius:5px;background:#EDEFF2;overflow:hidden}
+.mgrp .r .t i{display:block;height:100%;border-radius:5px}
+.mgrp .r span.v{width:42px;text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.mrow{display:flex;align-items:center;gap:8px;padding:9px 6px;border-bottom:1px solid var(--rule);cursor:pointer;font-size:12.5px}
+.mrow.sel{background:#F4F4F0;border-radius:8px}
+.mrow .m{width:46px;font-weight:700;font-variant-numeric:tabular-nums}
+.mrow .t{flex:1;height:8px;border-radius:5px;background:#EDEFF2;overflow:hidden}
+.mrow .t i{display:block;height:100%;border-radius:5px;background:#2F9E77}
+.mrow .c{width:118px;text-align:right;color:var(--soft);font-variant-numeric:tabular-nums;font-size:11.5px}
+.scf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.scf label{font-size:11.5px;color:var(--soft);font-weight:600;display:block;margin-bottom:4px}
+.scf input{width:100%;padding:9px 10px;border:1px solid var(--rule);border-radius:10px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
+.scprev{margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:#F1FAF5;border:1px solid #B9E3CE;font-size:12.5px;line-height:1.6}
+.scprev.bad{background:#FDECEC;border-color:#F3C2C2;color:#8E2A2A}
 </style>
 </head>
 <body>
@@ -490,6 +528,7 @@ textarea:focus,input:focus,select:focus{outline:0;border-color:var(--ink);backgr
   <div class="btnrow">
     <button class="allbtn" id="boardBtn">주간 업무 보드</button>
     <button class="allbtn" id="libBtn">서재</button>
+    <button class="allbtn" id="monBtn">월간 현황</button>
     <button class="allbtn" id="backupBtn">백업 · 계정</button>
   </div>
   <div class="wsum" id="wsum"></div>
@@ -542,6 +581,19 @@ textarea:focus,input:focus,select:focus{outline:0;border-color:var(--ink);backgr
     <div id="s5Body"></div>
   </div>
 </div>
+<div class="sheet" id="sheet15">
+  <div class="sin">
+    <div class="shead"><h2>월간 현황</h2><button class="x" id="s15Close" aria-label="닫기">×</button></div>
+    <div id="s15Body"></div>
+  </div>
+</div>
+<div class="sheet" id="sheet14" style="z-index:40">
+  <div class="sin">
+    <div class="shead"><h2>점수 설정</h2><button class="x" id="s14Close" aria-label="닫기">×</button></div>
+    <p class="ssub">바꾼 날부터 적용됩니다. 지난날의 점수와 목표 달성 기록은 그대로입니다.<br>루틴 항목별 점수는 '루틴 편집'에서 항목을 눌러 0~10점으로 정합니다.</p>
+    <div id="s14Body" class="rform"></div>
+  </div>
+</div>
 <div class="sheet" id="sheet6">
   <div class="sin">
     <div class="shead"><h2 id="s6Title">오늘 할 일 고르기</h2><button class="x" id="s6Close" aria-label="닫기">×</button></div>
@@ -585,6 +637,7 @@ textarea:focus,input:focus,select:focus{outline:0;border-color:var(--ink);backgr
   <div class="sin">
     <div class="shead"><h2>루틴 편집</h2><button class="x" id="s10Close" aria-label="닫기">×</button></div>
     <p class="ssub">항목 이름을 누르면 고칠 수 있습니다. ▲▼ 로 순서를 바꿉니다.<br>고친 내용은 바로 저장되고 다른 기기에도 반영됩니다.</p>
+    <button class="allbtn" id="s10Score" style="width:100%;flex:none;border-style:solid;margin:0 0 10px">점수 · 목표선 설정</button>
     <div class="seg" id="s10Seg"></div>
     <div id="s10Body"></div>
     <button class="del2" id="s10Reset">이 요일 루틴을 기본값으로 되돌리기</button>
@@ -1024,16 +1077,16 @@ const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){retu
 const todoById=id=>ST.todos.find(t=>t.id===id);
 
 function scoreOf(date){
-  const k=dk(date),done=doneOf(k),all=BLOCKS.flatMap(b=>blocksOf(date)[b.id]);
+  const k=dk(date),done=doneOf(k),all=BLOCKS.flatMap(b=>blocksOf(date)[b.id]),C=cfgOf(k);
   const got={영성:0,운동:0,일:0,성장:0},max={영성:0,운동:0,일:0,성장:0};
   all.forEach(x=>{const g=GROUP[x.a];if(!x.extra)max[g]+=x.p;if(done.includes(x.id))got[g]+=x.p});
   if(all.some(x=>x.todo)){
-    max['일']+=GOAL_IMP*PT_IMP+GOAL_DAY*PT_DAY;
+    max['일']+=C.goalImp*C.ptImp+C.goalDay*C.ptDay;
     const P=pickStat(k);
-    got['일']+=P.impDone*PT_IMP+P.dayDone*PT_DAY;
+    got['일']+=P.impDone*C.ptImp+P.dayDone*C.ptDay;
   }
   const total=GKEYS.reduce((s,g)=>s+got[g],0),full=GKEYS.reduce((s,g)=>s+max[g],0);
-  return {got,max,total,full,goal:Math.max(1,Math.round(full*.62)),bonus:Math.max(2,Math.round(full*.85)),all,done};
+  return {got,max,total,full,goal:Math.max(1,Math.round(full*C.goalPct/100)),bonus:Math.max(2,Math.round(full*C.bonusPct/100)),all,done};
 }
 function last7(){const out=[];for(let i=6;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);
   const s=scoreOf(d);out.push({hit:s.total>0&&s.total>=s.goal})}return out}
@@ -1146,8 +1199,15 @@ document.getElementById('shDel').addEventListener('click',()=>{
 });
 
 /* ---------- 할 일 · 주간 보드 ---------- */
-const GOAL_IMP=3, GOAL_DAY=6;
-const PT_IMP=2, PT_DAY=1;
+// 점수 설정 — ST.scoreCfg = [{from:'YYYY-MM-DD', goalPct, bonusPct, ptImp, ptDay, goalImp, goalDay}]
+// 바꾼 날부터 적용 (지난날 점수 · 목표 달성은 그대로). 없으면 기본값.
+const SCORE_DEF={goalPct:62,bonusPct:85,ptImp:2,ptDay:1,goalImp:3,goalDay:6};
+function cfgOf(k){
+  let c=SCORE_DEF;
+  (ST.scoreCfg||[]).slice().sort((a,b)=>a.from<b.from?-1:1).forEach(e=>{if(e.from<=k)c=Object.assign({},SCORE_DEF,e)});
+  return c;
+}
+const CUR=()=>cfgOf(dk(cur));
 let openSub=null, foldGrp={}, foldTask={}, foldDone=true;
 const sheet6=document.getElementById('sheet6'), sheet8=document.getElementById('sheet8');
 const wkKey=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return dk(x)};
@@ -1193,15 +1253,15 @@ function pickRow(t,sub){
 function renderTodos(){
   const k=dk(cur),picks=picksOf(k),S=pickStat(k);
   document.getElementById('s6Sub').textContent=
-    `${cur.getMonth()+1}월 ${cur.getDate()}일 · 중요 ${PT_IMP}점 · 일상 ${PT_DAY}점 · 목표는 중요 ${GOAL_IMP} · 일상 ${GOAL_DAY}`;
+    `${cur.getMonth()+1}월 ${cur.getDate()}일 · 중요 ${CUR().ptImp}점 · 일상 ${CUR().ptDay}점 · 목표는 중요 ${CUR().goalImp} · 일상 ${CUR().goalDay}`;
   const g=document.getElementById('s6Goal');
   g.innerHTML=
-    `<div class="${S.imp.length>=GOAL_IMP?'hit':''}"><div class="gt">중요한 일</div>
-       <div class="gn">${S.imp.length}<small> / ${GOAL_IMP} 담음</small></div>
-       <div class="gp"><i style="width:${Math.min(100,S.imp.length/GOAL_IMP*100)}%;background:#C0424F"></i></div></div>
-     <div class="${S.day.length>=GOAL_DAY?'hit':''}"><div class="gt">일상적인 일</div>
-       <div class="gn">${S.day.length}<small> / ${GOAL_DAY} 담음</small></div>
-       <div class="gp"><i style="width:${Math.min(100,S.day.length/GOAL_DAY*100)}%;background:#DE922A"></i></div></div>`;
+    `<div class="${S.imp.length>=CUR().goalImp?'hit':''}"><div class="gt">중요한 일</div>
+       <div class="gn">${S.imp.length}<small> / ${CUR().goalImp} 담음</small></div>
+       <div class="gp"><i style="width:${Math.min(100,S.imp.length/CUR().goalImp*100)}%;background:#C0424F"></i></div></div>
+     <div class="${S.day.length>=CUR().goalDay?'hit':''}"><div class="gt">일상적인 일</div>
+       <div class="gn">${S.day.length}<small> / ${CUR().goalDay} 담음</small></div>
+       <div class="gp"><i style="width:${Math.min(100,S.day.length/CUR().goalDay*100)}%;background:#DE922A"></i></div></div>`;
   const seg=document.getElementById('s6Seg');seg.innerHTML='';
   const open=ST.todos.filter(t=>!t.done);
   [['today','오늘 '+picks.length],['all','전체 '+open.length],['done','완료']].forEach(([m,lab])=>{
@@ -1590,6 +1650,107 @@ document.getElementById('statBtn').addEventListener('click',()=>{
   sheet5.classList.add('open');
 });
 
+/* ---------- 월간 현황 ---------- */
+const sheet15=document.getElementById('sheet15');
+let monCur=null;
+document.getElementById('s15Close').addEventListener('click',()=>sheet15.classList.remove('open'));
+sheet15.addEventListener('click',e=>{if(e.target===sheet15)sheet15.classList.remove('open')});
+document.getElementById('monBtn').addEventListener('click',()=>{
+  monCur=new Date(cur.getFullYear(),cur.getMonth(),1);renderMonth();sheet15.classList.add('open');sheet15.querySelector('.sin').scrollTop=0;
+});
+// 한 달 통계 — 기록한 날 · 목표 달성 · 보상선 · 평균 달성률(기록한 날 기준) · 영역별 합계
+function monthStat(y,m){
+  const last=new Date(y,m+1,0).getDate(),days=[],G={},M={};GKEYS.forEach(g=>{G[g]=0;M[g]=0});
+  let rec=0,hit=0,win=0,pct=0,passed=0;
+  for(let i=1;i<=last;i++){
+    const d=new Date(y,m,i),k=dk(d);
+    if(k>TODAY){days.push({d,k,fut:true});continue}
+    passed++;
+    const s=scoreOf(d),on=!!(ST.log[k]&&ST.log[k].length)&&s.total>0,r=s.full?Math.min(1,s.total/s.full):0;
+    if(on){rec++;pct+=r;if(s.total>=s.goal)hit++;if(s.total>=s.bonus)win++;GKEYS.forEach(g=>{G[g]+=s.got[g];M[g]+=s.max[g]})}
+    days.push({d,k,on,r,lv:!on?'':s.total>=s.bonus?'hi':s.total>=s.goal?'mid':'lo'});
+  }
+  return {days,passed,rec,hit,win,avg:rec?pct/rec:0,G,M};
+}
+function renderMonth(){
+  const y=monCur.getFullYear(),m=monCur.getMonth(),st=monthStat(y,m),body=document.getElementById('s15Body');
+  const now=new Date(),thisMon=new Date(now.getFullYear(),now.getMonth(),1),atEnd=monCur>=thisMon;
+  body.innerHTML=`<div class="mhd"><button type="button" class="mp" aria-label="이전 달">‹</button><b>${y}년 ${m+1}월</b>
+      <button type="button" class="mn" aria-label="다음 달"${atEnd?' disabled style="opacity:.3;cursor:default"':''}>›</button></div>
+    <div class="msum">
+      <div><div class="k">기록한 날</div><div class="v">${st.rec}<small>/${st.passed}일</small></div></div>
+      <div><div class="k">목표 달성</div><div class="v">${st.hit}<small>일</small></div></div>
+      <div><div class="k">보상선</div><div class="v">${st.win}<small>일</small></div></div>
+      <div><div class="k">평균 달성률</div><div class="v">${st.rec?Math.round(st.avg*100):'–'}<small>${st.rec?'%':''}</small></div></div>
+    </div>
+    <div class="mcal">${DAYS.map(d=>`<div class="dh">${d}</div>`).join('')}${'<div></div>'.repeat(st.days[0].d.getDay())}${
+      st.days.map(x=>x.fut?`<div class="d fut"><span class="n">${x.d.getDate()}</span><span class="p"></span></div>`
+        :`<button type="button" class="d ${x.lv}${x.k===TODAY?' today':''}" data-k="${x.k}"><span class="n">${x.d.getDate()}</span><span class="p">${x.on?Math.round(x.r*100)+'%':''}</span></button>`).join('')}</div>
+    <div class="mleg"><span><i style="background:#FBF3E4"></i>기록</span><span><i style="background:#DDF1E6"></i>목표 달성</span><span><i style="background:#2F9E77;border-color:#2F9E77"></i>보상선</span><span>날짜를 누르면 그날로</span></div>
+    <div class="grp" style="cursor:default">영역별 달성률 <span>기록한 날 기준</span></div>
+    <div class="mgrp">${GKEYS.map(g=>{const r=st.M[g]?st.G[g]/st.M[g]:0;
+      return `<div class="r"><b style="color:${GC[g]}">${g}</b><span class="t"><i style="width:${Math.round(Math.min(1,r)*100)}%;background:${GC[g]}"></i></span><span class="v">${st.M[g]?Math.round(r*100)+'%':'–'}</span></div>`}).join('')}</div>
+    <div class="grp" style="cursor:default">월별 현황 <span>목표 달성일 · 평균 달성률</span></div>
+    <div class="mlist"></div>
+    <button type="button" class="allbtn" id="s15Score" style="width:100%;flex:none;border-style:solid;margin-top:12px">점수 · 목표선 설정</button>`;
+  body.querySelector('.mp').addEventListener('click',()=>{monCur=new Date(y,m-1,1);renderMonth()});
+  body.querySelector('.mn').addEventListener('click',()=>{if(!atEnd){monCur=new Date(y,m+1,1);renderMonth()}});
+  body.querySelectorAll('.mcal button.d').forEach(b=>b.addEventListener('click',()=>{
+    const [yy,mm,dd]=b.dataset.k.split('-').map(Number);cur=new Date(yy,mm-1,dd);
+    if(b.dataset.k===TODAY)tab=autoTab();sheet15.classList.remove('open');render();
+  }));
+  // 월별 현황 — 첫 기록이 있는 달부터 이번 달까지, 최근 12개월
+  const first=Object.keys(ST.log).filter(k=>(ST.log[k]||[]).length).sort()[0]||TODAY;
+  const ml=body.querySelector('.mlist');
+  for(let i=0;i<12;i++){
+    const d=new Date(thisMon.getFullYear(),thisMon.getMonth()-i,1);
+    if(dk(new Date(d.getFullYear(),d.getMonth()+1,0))<first)break;
+    const t=monthStat(d.getFullYear(),d.getMonth()),r=document.createElement('div');
+    r.className='mrow'+(d.getFullYear()===y&&d.getMonth()===m?' sel':'');
+    r.innerHTML=`<span class="m">${String(d.getFullYear()).slice(2)}.${String(d.getMonth()+1).padStart(2,'0')}</span>
+      <span class="t"><i style="width:${t.passed?Math.round(t.hit/t.passed*100):0}%"></i></span>
+      <span class="c">달성 ${t.hit}/${t.passed}일 · ${t.rec?Math.round(t.avg*100)+'%':'–'}</span>`;
+    r.addEventListener('click',()=>{monCur=d;renderMonth();sheet15.querySelector('.sin').scrollTop=0});
+    ml.appendChild(r);
+  }
+  document.getElementById('s15Score').addEventListener('click',openScore);
+}
+
+/* ---------- 점수 설정 ---------- */
+const sheet14=document.getElementById('sheet14');
+document.getElementById('s14Close').addEventListener('click',()=>sheet14.classList.remove('open'));
+sheet14.addEventListener('click',e=>{if(e.target===sheet14)sheet14.classList.remove('open')});
+document.getElementById('s10Score').addEventListener('click',()=>openScore());
+const SCORE_FIELDS=[['goalPct','목표선 (만점의 %)',10,100],['bonusPct','보상선 (만점의 %)',10,100],
+  ['ptImp','중요한 일 1개 점수',0,10],['ptDay','일상적인 일 1개 점수',0,10],
+  ['goalImp','하루 목표 · 중요한 일',0,10],['goalDay','하루 목표 · 일상적인 일',0,20]];
+function openScore(){
+  const C=cfgOf(TODAY),body=document.getElementById('s14Body');
+  body.innerHTML=`<div class="scf">${SCORE_FIELDS.map(([k,l,a,b])=>`<div><label>${l}</label><input type="number" inputmode="numeric" data-k="${k}" min="${a}" max="${b}" value="${C[k]}"></div>`).join('')}</div>
+    <div class="scprev"></div>
+    <div class="rbtn"><button type="button" class="cc">기본값으로</button><button type="button" class="ok2">오늘부터 적용</button></div>`;
+  const read=()=>{const o={};SCORE_FIELDS.forEach(([k,,a,b])=>{const v=Math.round(+body.querySelector(`[data-k="${k}"]`).value);
+    o[k]=isNaN(v)?C[k]:Math.min(b,Math.max(a,v))});return o};
+  const prev=body.querySelector('.scprev');
+  const show=()=>{                                  // 오늘 만점을 새 설정으로 다시 계산해서 미리 보여줌
+    const o=read(),bad=o.bonusPct<=o.goalPct,s=scoreOf(new Date()),hasTodo=s.all.some(x=>x.todo);
+    const full=s.full-(hasTodo?C.goalImp*C.ptImp+C.goalDay*C.ptDay:0)+(hasTodo?o.goalImp*o.ptImp+o.goalDay*o.ptDay:0);
+    prev.className='scprev'+(bad?' bad':'');
+    prev.innerHTML=bad?'보상선은 목표선보다 높아야 합니다.'
+      :`오늘 기준 만점 <b>${full}점</b> → 목표 <b>${Math.max(1,Math.round(full*o.goalPct/100))}점</b> · 보상 <b>${Math.max(2,Math.round(full*o.bonusPct/100))}점</b>`;
+    return !bad;
+  };
+  body.querySelectorAll('input').forEach(i=>i.addEventListener('input',show));show();
+  body.querySelector('.cc').addEventListener('click',()=>{SCORE_FIELDS.forEach(([k])=>body.querySelector(`[data-k="${k}"]`).value=SCORE_DEF[k]);show()});
+  body.querySelector('.ok2').addEventListener('click',()=>{
+    if(!show())return;
+    ST.scoreCfg=(ST.scoreCfg||[]).filter(e=>e.from!==TODAY).concat([Object.assign({from:TODAY},read())]);
+    persist();sheet14.classList.remove('open');render();
+    if(sheet15.classList.contains('open'))renderMonth();
+  });
+  sheet14.classList.add('open');
+}
+
 /* ---------- 단계 ---------- */
 const sheet3=document.getElementById('sheet3');
 document.getElementById('s3Close').addEventListener('click',()=>sheet3.classList.remove('open'));
@@ -1689,9 +1850,9 @@ function render(){
       const btn=document.createElement('button');btn.className='main';btn.type='button';
       btn.setAttribute('aria-pressed',on);
       const PS=x.todo?pickStat(k):null;
-      const tp=PS?PS.impDone*PT_IMP+PS.dayDone*PT_DAY:0;
+      const tp=PS?PS.impDone*CUR().ptImp+PS.dayDone*CUR().ptDay:0;
       const badge=x.todo
-        ?`<span class="cnt" style="color:#9B2C3B;background:#FBE4E8">중요 ${PS.impDone}/${GOAL_IMP}</span><span class="cnt" style="color:#8A5B10;background:#FBEFD9">일상 ${PS.dayDone}/${GOAL_DAY}</span>${tp?`<span class="cnt" style="color:#fff;background:#DE922A">+${tp}점</span>`:''}`
+        ?`<span class="cnt" style="color:#9B2C3B;background:#FBE4E8">중요 ${PS.impDone}/${CUR().goalImp}</span><span class="cnt" style="color:#8A5B10;background:#FBEFD9">일상 ${PS.dayDone}/${CUR().goalDay}</span>${tp?`<span class="cnt" style="color:#fff;background:#DE922A">+${tp}점</span>`:''}`
         :(lst?`<span class="cnt">${memo.length}건</span>`:'');
       const rn=x.rep&&on?Math.max(1,repOf(k,x.id)):0;
       const repBadge=rn>1?`<span class="rep" style="background:${c}">${rn}번</span>`:'';
@@ -1754,10 +1915,10 @@ function render(){
         const mini=document.createElement('div');mini.className='todos';
         mini.innerHTML=
           `<div style="display:flex;gap:10px;padding:2px 2px 0">
-             <span style="flex:1;font-size:10.5px;color:var(--soft)">중요 ${PS.impDone}/${GOAL_IMP}
-               <span class="mini">${Array.from({length:GOAL_IMP},(_,n)=>`<b class="${n<PS.impDone?'rt':''}"></b>`).join('')}</span></span>
-             <span style="flex:1;font-size:10.5px;color:var(--soft)">일상 ${PS.dayDone}/${GOAL_DAY}
-               <span class="mini">${Array.from({length:GOAL_DAY},(_,n)=>`<b class="${n<PS.dayDone?'on':''}"></b>`).join('')}</span></span>
+             <span style="flex:1;font-size:10.5px;color:var(--soft)">중요 ${PS.impDone}/${CUR().goalImp}
+               <span class="mini">${Array.from({length:CUR().goalImp},(_,n)=>`<b class="${n<PS.impDone?'rt':''}"></b>`).join('')}</span></span>
+             <span style="flex:1;font-size:10.5px;color:var(--soft)">일상 ${PS.dayDone}/${CUR().goalDay}
+               <span class="mini">${Array.from({length:CUR().goalDay},(_,n)=>`<b class="${n<PS.dayDone?'on':''}"></b>`).join('')}</span></span>
            </div>`;
         chain.appendChild(tw);chain.appendChild(mini);
       }
@@ -1853,7 +2014,7 @@ function itemForm(blk,idx){
     <input type="text" class="f-n" maxlength="30" placeholder="예: 스트레칭">
     <div class="g3" style="margin-top:9px">
       <div><div class="fl" style="margin-top:0">영역</div><select class="f-a">${Object.keys(A).map(a=>`<option>${a}</option>`).join('')}</select></div>
-      <div><div class="fl" style="margin-top:0">점수</div><select class="f-p">${[1,2,3,4,5].map(n=>`<option value="${n}">${n}점</option>`).join('')}</select></div>
+      <div><div class="fl" style="margin-top:0">점수</div><select class="f-p">${[0,1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n}점</option>`).join('')}</select></div>
       <div><div class="fl" style="margin-top:0">시간(분)</div><input type="number" class="f-m" min="1" max="600"></div>
     </div>
     <div class="fl">기록 형식</div>
@@ -1864,7 +2025,7 @@ function itemForm(blk,idx){
     <div class="rbtn"><button type="button" class="cc">취소</button><button type="button" class="ok2">${idx>-1?'저장':'추가'}</button></div>`;
   f.querySelector('.f-n').value=x.n||'';
   f.querySelector('.f-a').value=x.a||'성장';
-  f.querySelector('.f-p').value=String(x.p||2);
+  f.querySelector('.f-p').value=String(x.p!=null?x.p:2);
   f.querySelector('.f-m').value=x.m||10;
   f.querySelector('.f-r').value=rk;
   f.querySelector('.f-o').value=x.note||'';
