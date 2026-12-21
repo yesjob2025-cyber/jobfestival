@@ -840,6 +840,77 @@ async function cloudGet(){
   if(error)throw error;
   return data;
 }
+
+/* ----- 여러 기기 동시 사용: 3방향 병합 -----
+   base = 이 기기가 마지막으로 서버와 맞춘 상태. 이 기기가 바꾼 것(base→local)과
+   다른 기기 · 시트가 바꾼 것(base→remote)을 항목 단위로 합친다.
+   - 체크 목록(문자열 배열)은 추가 · 해제를 각각 반영
+   - id 가 있는 목록(서재 · 정보 · 기타 항목 · 업무 유형)은 id 별로
+   - 같은 칸을 양쪽에서 바꿨으면 이 기기 값 (base 가 없으면 서버 값)
+   todos · gone · inbox 등은 mergeTodos() 가 따로 맡는다. */
+const MERGE_SKIP=['todos','gone','inbox','inboxDone','collectedAt'];
+const BASE_KEY=KEY+'-base';
+let base=null,baseAt=null,forcePut=false,saveQ=Promise.resolve();
+const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+function canon(x){                                  // 키 순서와 무관한 비교용 문자열 (서버 jsonb 는 키 순서를 바꿈)
+  if(x===undefined)return '~';
+  if(Array.isArray(x))return '['+x.map(canon).join(',')+']';
+  if(isObj(x))return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canon(x[k])).join(',')+'}';
+  return JSON.stringify(x);
+}
+const idList=a=>Array.isArray(a)&&a.length>0&&a.every(x=>isObj(x)&&x.id!=null);
+const primList=a=>Array.isArray(a)&&a.every(x=>x===null||typeof x!=='object');
+function m3(b,l,r,nb){
+  const cl=canon(l),cr=canon(r);
+  if(cl===cr)return l;
+  const cb=canon(b);
+  if(cb===cl)return r;                              // 다른 쪽만 바뀜
+  if(cb===cr)return l;                              // 이 기기만 바뀜
+  if(isObj(l)&&isObj(r)){
+    const o={},bo=isObj(b)?b:{};
+    Object.keys(l).concat(Object.keys(r).filter(k=>!(k in l))).forEach(k=>{
+      const v=m3(bo[k],l[k],r[k],nb);if(v!==undefined)o[k]=v;
+    });
+    return o;
+  }
+  if(Array.isArray(l)&&Array.isArray(r)){
+    const ba=Array.isArray(b)?b:[];
+    if(primList(l)&&primList(r)&&primList(ba)){     // 체크 목록: 추가 · 해제를 각각 반영
+      const inB=new Set(ba.map(canon)),inL=new Set(l.map(canon)),inR=new Set(r.map(canon));
+      return l.filter(x=>inR.has(canon(x))||!inB.has(canon(x)))
+        .concat(r.filter(x=>!inL.has(canon(x))&&!inB.has(canon(x))));
+    }
+    if((idList(l)||!l.length)&&(idList(r)||!r.length)&&(idList(ba)||!ba.length)){
+      const bm={},lm={},rm={};ba.forEach(x=>bm[x.id]=x);l.forEach(x=>lm[x.id]=x);r.forEach(x=>rm[x.id]=x);
+      const ids=l.map(x=>x.id).concat(r.map(x=>x.id).filter(id=>!(id in lm)));
+      return ids.map(id=>m3(bm[id],lm[id],rm[id],nb)).filter(x=>x!==undefined);
+    }
+  }
+  if(l===undefined&&r!==undefined&&b===undefined)return r;
+  if(r===undefined&&l!==undefined&&b===undefined)return l;
+  return nb?r:l;                                    // 양쪽이 같은 칸을 바꿈
+}
+function merge3(b,l,r){
+  const out=m3(b||{},l||{},r||{},!b);
+  MERGE_SKIP.forEach(k=>{if(l&&l[k]!==undefined)out[k]=l[k];else delete out[k]});
+  return out;
+}
+function setBase(d,at){
+  base=d?JSON.parse(JSON.stringify(d)):null;baseAt=at||null;
+  try{if(base)localStorage.setItem(BASE_KEY,JSON.stringify({uid,at:baseAt,data:base}));else localStorage.removeItem(BASE_KEY)}catch(e){}
+}
+function loadBase(){
+  try{const v=JSON.parse(localStorage.getItem(BASE_KEY)||'null');if(v&&v.uid===uid){base=v.data;baseAt=v.at}}catch(e){}
+}
+/* 서버 내용을 지금 화면 기록(ST)에 합침. 바뀌었으면 true */
+function absorb(row){
+  if(!row||!row.data)return false;
+  const before=canon(ST);
+  mergeTodos(row.data);
+  ST=normalize(merge3(base,ST,row.data));delete ST._dirty;
+  setBase(row.data,row.updated_at);
+  return canon(ST)!==before;
+}
 function mergeTodos(remote){
   if(!remote)return false;
   const gone=Object.assign({},remote.gone||{});
@@ -865,10 +936,24 @@ function mergeTodos(remote){
   return JSON.stringify(ST.todos)!==before||ST.inbox.length!==ibBefore;
 }
 async function cloudPut(){
-  try{const row=await cloudGet();if(row&&row.data)mergeTodos(row.data)}catch(e){}
-  const {error}=await sb.from('plans')
-    .upsert({user_id:uid,data:ST,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(error)throw error;
+  // 서버를 읽어 합친 뒤, 그 사이 다른 기기 · 시트가 저장했으면(updated_at 이 다르면) 다시 읽어 합친다
+  for(let i=0;i<4;i++){
+    const row=await cloudGet();
+    const force=forcePut;
+    if(row&&!force)absorb(row);
+    const at=new Date().toISOString(),data=JSON.parse(JSON.stringify(ST));
+    if(!row){
+      const {error}=await sb.from('plans').upsert({user_id:uid,data,updated_at:at},{onConflict:'user_id'});
+      if(error)throw error;
+      setBase(data,at);forcePut=false;return true;
+    }
+    let q=sb.from('plans').update({data,updated_at:at}).eq('user_id',uid);
+    q=row.updated_at?q.eq('updated_at',row.updated_at):q.is('updated_at',null);
+    const {data:done,error}=await q.select('updated_at');
+    if(error)throw error;
+    if(done&&done.length){setBase(data,at);forcePut=false;return true}
+  }
+  throw new Error('다른 기기와 저장이 겹쳤습니다');
 }
 const Store={
   async load(){
@@ -882,16 +967,29 @@ const Store={
 };
 function persist(){
   clearTimeout(saveT);
-  saveT=setTimeout(async()=>{
+  Store.save(ST);                                   // 이 기기에는 바로 저장
+  saveT=setTimeout(flushSave,600);
+}
+function flushSave(){                               // 서버 저장은 한 번에 하나씩 차례로
+  clearTimeout(saveT);saveT=null;
+  saveQ=saveQ.then(async()=>{
     const ok=await Store.save(ST);
     if(!ok&&storageOK&&!cloud){storageOK=false;showWarn()}
     if(!cloud)return;
     syncing=true;setSync('busy','저장 중');
-    try{await cloudPut();pendErr=false;setSync('ok','동기화됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}))}
-    catch(e){pendErr=true;setSync('err','저장 실패 · 눌러서 다시 시도')}
+    try{
+      const before=canon(ST);
+      await cloudPut();
+      if(canon(ST)!==before){await Store.save(ST);render()}   // 다른 기기 기록이 합쳐졌으면 화면 갱신
+      pendErr=false;setSync('ok','동기화됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}));
+    }catch(e){pendErr=true;setSync('err','저장 실패 · 눌러서 다시 시도')}
     syncing=false;
-  },600);
+  });
+  return saveQ;
 }
+// 앱을 닫거나 다른 앱으로 넘어갈 때 기다리던 저장을 바로 보냄
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT)flushSave()});
+window.addEventListener('pagehide',()=>{if(saveT)flushSave()});
 function showWarn(){
   const w=document.getElementById('warn');w.className='warn on';
   w.innerHTML='⚠ <b>이 브라우저는 기록을 저장하지 못합니다.</b><br>카톡 같은 앱 안에서 열면 저장이 지워집니다. 하단 메뉴에서 <b>사파리·크롬으로 열기</b> 후 <b>홈 화면에 추가</b>해서 쓰세요.';
@@ -2549,13 +2647,13 @@ document.getElementById('s7Reset').addEventListener('click',()=>{
   if(!confirm('정말 모든 기록을 지우고 처음부터 시작할까요?\n\n지우기 전에 위쪽 \'복사하기\'로 백업해 두시길 권합니다.'))return;
   if(!confirm('한 번 더 확인합니다. 되돌릴 수 없습니다. 초기화할까요?'))return;
   ST=normalize({});ST.routine=defaultRoutine(1);ST.tpls=defaultTpls();ST.tplVer=TPL_VER;
-  persist();sheet7.classList.remove('open');
+  forcePut=true;persist();sheet7.classList.remove('open');
   cur=new Date();cur.setHours(0,0,0,0);tab=autoTab();render();
   setTimeout(()=>alert('초기화했습니다. 위쪽 \'루틴 편집\'에서 루틴을, 주간 업무 보드에서 업무를 새로 설정하세요.'),50);
 });
 document.getElementById('s7Out').addEventListener('click',async()=>{
   if(!sb||!confirm('로그아웃할까요? 기록은 서버에 남아 있어 다시 로그인하면 그대로 보입니다.'))return;
-  await sb.auth.signOut();cloud=false;uid=null;sheet7.classList.remove('open');
+  await sb.auth.signOut();setBase(null);cloud=false;uid=null;sheet7.classList.remove('open');
   document.getElementById('sync').style.display='none';
   gate.classList.add('on');
 });
@@ -2599,7 +2697,7 @@ document.getElementById('s7Load').addEventListener('click',()=>{
   if(!d||typeof d!=='object'||!d.log){msg.textContent='하루 계획 백업이 아닌 것 같습니다.';return}
   const days=Object.keys(d.log).length;
   if(!confirm(`${days}일치 기록을 불러옵니다. 지금 기기의 기록은 덮어써집니다. 계속할까요?`))return;
-  ST=normalize(d);migrate();persist();sheet7.classList.remove('open');
+  ST=normalize(d);migrate();forcePut=true;persist();sheet7.classList.remove('open');
   cur=new Date();cur.setHours(0,0,0,0);tab=autoTab();render();
 });
 
@@ -2674,11 +2772,6 @@ function normalize(d){
   }
   return o;
 }
-function pickNewer(a,b){
-  const cnt=x=>Object.keys((x&&x.log)||{}).length+Object.keys((x&&x.rec)||{}).length;
-  if(!a)return b;if(!b)return a;
-  return cnt(b)>cnt(a)?b:a;
-}
 
 const gate=document.getElementById('gate');
 const ID_DOMAIN='jobfestival.co.kr';
@@ -2712,20 +2805,21 @@ document.getElementById('sync').addEventListener('click',async()=>{
   setSync('busy','불러오는 중');
   try{
     const row=await cloudGet();
-    if(row&&row.data){ST=normalize(row.data);migrate();await Store.save(ST);render()}
+    if(row&&row.data){ST=normalize(row.data);migrate();setBase(row.data,row.updated_at);await Store.save(ST);render()}
     setSync('ok','최신 상태로 맞췄습니다');
   }catch(e){setSync('err','불러오지 못했습니다')}
 });
 
 let lastPull=0;
-async function pullTodos(){
+async function pullTodos(){                         // 다른 기기 · 시트의 변경을 가져와 합침
   if(!cloud||syncing||Date.now()-lastPull<15000)return;
   lastPull=Date.now();
   try{
     const row=await cloudGet();
-    if(row&&row.data&&mergeTodos(row.data)){await Store.save(ST);render();
+    if(!row||!row.data||(baseAt&&row.updated_at===baseAt))return;
+    if(absorb(row)){await Store.save(ST);render();
       if(document.getElementById('sheet8').classList.contains('open'))renderBoard();
-      setSync('ok','시트 변경 반영 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}))}
+      setSync('ok','다른 기기 변경 반영 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}))}
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pullTodos()});
@@ -2736,16 +2830,17 @@ async function startCloud(){
   if(!session){gate.classList.add('on');setTimeout(()=>document.getElementById('gId').focus(),100);return}
   uid=session.user.id;cloud=true;gate.classList.remove('on');
   setSync('busy','불러오는 중');
-  let remote=null;
-  try{const row=await cloudGet();remote=row?row.data:null}
+  let row=null;
+  try{row=await cloudGet()}
   catch(e){setSync('err','연결 실패 · 이 기기 기록으로 시작합니다')}
   const local=await Store.load();
-  ST=normalize(pickNewer(local,remote));
-  migrate();delete ST._dirty;
+  loadBase();
+  if(row&&row.data&&local){ST=local;absorb(row)}    // 이 기기 기록과 서버 기록을 항목 단위로 합침
+  else ST=normalize(local||(row&&row.data)||null);
+  ST=normalize(ST);migrate();delete ST._dirty;
   await Store.save(ST);
   render();
-  try{await cloudPut();setSync('ok','동기화됨 · '+session.user.email.split('@')[0])}
-  catch(e){setSync('err','저장 실패 · 눌러서 다시 시도')}
+  await flushSave();
   if(location.hash.indexOf('access_token')>-1)history.replaceState(null,'',location.pathname+location.search);
 }
 
