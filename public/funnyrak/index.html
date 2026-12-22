@@ -168,7 +168,7 @@ body::before{content:"";position:fixed;top:0;bottom:0;left:26px;width:1px;backgr
 .x{border:0;background:#EDEFF2;width:32px;height:32px;border-radius:50%;font-size:17px;cursor:pointer;color:var(--ink)}
 .ssub{font-size:11.5px;color:var(--soft);margin:0 0 14px;line-height:1.5}
 .fl{font-size:11.5px;font-weight:700;color:var(--soft);margin:14px 0 6px}
-textarea,input[type=text],input[type=url],input[type=number],select{width:100%;padding:11px;border:1px solid var(--rule);border-radius:12px;font:inherit;font-size:16px;background:#FCFCFB;color:var(--ink);line-height:1.6;resize:vertical}
+textarea,input[type=text],input[type=url],input[type=number],input[type=date],select{width:100%;padding:11px;border:1px solid var(--rule);border-radius:12px;font:inherit;font-size:16px;background:#FCFCFB;color:var(--ink);line-height:1.6;resize:vertical}
 textarea:focus,input:focus,select:focus{outline:0;border-color:var(--ink);background:#fff}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ent{border:1px solid var(--rule);border-radius:13px;padding:11px;margin-bottom:9px;background:#FAFAF8}
@@ -703,10 +703,10 @@ const GROUP={신앙:'영성',건강:'운동',성장:'성장',업무:'일',마음
 const GC={영성:'#7B5FE0',운동:'#2F9E77',일:'#DE922A',성장:'#2F6FE8'};
 const GKEYS=['영성','운동','일','성장'];
 const BLOCKS=[
-  {id:'아침',anchor:'침대에서 나오면',hint:'침대 운동이 시작 신호'},
-  {id:'오전',anchor:'책상에 앉으면',hint:'정리부터 하고 시작'},
-  {id:'오후',anchor:'점심 먹고 나면',hint:'몸 먼저 깨우기'},
-  {id:'저녁',anchor:'퇴근하면서',hint:'집에 닿기 전에 하나'}
+  {id:'아침',anchor:'일어나면',hint:'기본 운동이 시작 신호 · 출근 전까지'},
+  {id:'오전',anchor:'10시 출근하면',hint:'할 일 확인하고 중요 업무부터'},
+  {id:'오후',anchor:'점심 먹고 나면',hint:'배우고 · 모으고 · 마무리'},
+  {id:'저녁',anchor:'5시 퇴근하면',hint:'전문지 → 독서 → 운동 → 공부'}
 ];
 const STAGES=[
   {n:'네 방향',d:'침대 운동 · 할 일 정리 · 키워드 뉴스 · 입찰 정보 · 오후 넷 · 독서 · 일기'},
@@ -722,45 +722,48 @@ const R_MASS={t:'강론 · 오늘의 말씀',ph:'마음에 남은 구절, 강론
 const R_EX={t:'운동량',ph:'예) 스쿼트 20 · 플랭크 1분 / 3,200보 · 25분'};
 const R_READ={t:'독서 메모',ph:'책 제목 · 남은 문장 · 어디에 쓸지'};
 const R_STUDY={t:'학습 기록',ph:'무엇을 · 어디까지 · 어려웠던 것'};
-const R_DIARY={t:'오늘의 일기',ph:'오늘 어땠는지 편하게 적어보세요',rows:9};
-const R_BIBLE={t:'성경 메모',ph:'읽은 곳 · 마음에 남은 구절'};
+const R_DIARY={t:'오늘의 일기',ph:'오늘 어땠는지 · 남겨둘 메모',rows:9};
+const R_BIBLE={t:'성경 메모',ph:'읽거나 필사한 곳 · 마음에 남은 구절'};
 const R_ETC={t:'기타 기록',ph:'무엇을 했는지 · 남길 것'};
 const R_PM={t:'오후에 한 것',ph:'무엇을 했는지 한 줄'};
 const R_NEWS={t:'키워드 뉴스',list:true,news:true,
   ph:['제목 · 키워드','요약 · 시사점','https://'],add:'뉴스 추가'};
 const R_BID={t:'입찰 정보',list:true,
   ph:['공고명','기관 · 마감일 · 검토 여부','https://'],add:'공고 추가'};
+// 정보수집 — 키워드 뉴스 · 입찰 · 신문을 한 자리에서. 정보함에서 보관하면 저절로 체크됨
+const R_INFO={t:'정보수집',list:true,info:true,
+  ph:['제목 · 공고명','요약 · 쓸 곳 · 마감일','https://'],add:'직접 추가'};
+const INFO_ENT=['뉴스·키워드','입찰','전문지·신문','정책·보도자료','기타'];
 const TODO_NAME='할 일 정리';
 
 const MORNING=[
-  {s:1,n:'침대 운동',a:'건강',m:5,p:3,rep:true,note:'하루를 여는 스위치 · 3동작 고정',rec:R_EX},
-  {s:0,n:'아침기도',a:'신앙',m:1,p:1,pray:true,note:'아이들과 함께'},
-  {s:0,n:'성경읽기',a:'신앙',m:15,p:2,rec:R_BIBLE},
-  {s:5,n:'새벽 미사',a:'신앙',m:40,p:3,rec:R_MASS},
-  {s:5,n:'한자 (사자성어)',a:'성장',m:5,p:3,rec:{t:'오늘의 사자성어',ph:'성어 · 뜻 · 쓸 만한 상황'}}
+  {s:1,k:'침대 운동',n:'기본 운동',a:'건강',m:5,p:3,rep:true,note:'일어나자마자 · 3동작 고정',rec:R_EX},
+  {s:0,n:'아침기도',a:'신앙',m:3,p:1,pray:true,note:'아이들과 함께'},
+  {s:0,k:'성경읽기',n:'성경 읽기 · 필사',a:'신앙',m:15,p:2,rec:R_BIBLE},
+  {s:1,n:'아침 독서',a:'성장',m:15,p:2,note:'가벼운 책으로',rec:R_READ},
+  {s:1,n:'아침 운동',a:'건강',m:20,p:3,rec:R_EX},
+  {s:1,k:'한자 (사자성어)',n:'사자성어',a:'성장',m:5,p:3,rec:{t:'오늘의 사자성어',ph:'성어 · 뜻 · 쓸 만한 상황'}},
+  {s:0,k:'강아지 산책',n:'흰둥 산책',a:'건강',m:20,p:2,rep:true,rec:R_EX},
+  {s:1,k:'영어 듣기',n:'영어',a:'성장',m:15,p:3,note:'출근 준비하며 · 출근길에'}
 ];
 const FORENOON=[
-  {s:0,n:'업무 정리',a:'업무',m:10,p:1,note:'메일 · 파일 정리'},
-  {s:1,n:TODO_NAME,a:'업무',m:10,p:1,note:'중요 3개 · 일상 6개가 하루 목표 (넘겨도 점수는 계속 쌓임)',todo:true},
-  {s:1,n:'키워드 뉴스 정리',a:'업무',m:15,p:3,note:'제목 · 요약 · 링크로 한 건씩',rec:R_NEWS},
-  {s:1,n:'입찰 정보 확인',a:'업무',m:10,p:2,note:'나라장터 · 조건 저장해두고 스캔만',rec:R_BID},
-  {s:2,n:'전문지 구독',a:'업무',m:20,p:3,rec:{t:'읽은 내용',ph:'제목 · 핵심 한 줄'}}
+  {s:1,n:TODO_NAME,a:'업무',m:10,p:1,note:'출근하면 먼저 · 중요 2개부터 확인',todo:true},
+  {s:1,n:'중요 업무',a:'업무',m:120,p:3,note:'제안 · 사업기획 — 오늘의 중요 2개',rec:{t:'중요 업무 진행',ph:'무엇을 · 어디까지 · 다음 단계'}}
 ];
 const NOON=[
-  {s:1,n:'오후 운동',a:'건강',m:15,p:3,rep:true,note:'산책·스트레칭 아무거나 · 여러 번 하면 다시 누르세요',rec:R_EX},
   {s:1,n:'교육 영상',a:'성장',m:20,p:3,note:'하나만 보고 끝내기',rec:R_STUDY},
-  {s:1,n:'신문보기',a:'업무',m:15,p:3,note:'훑고 쓸 만한 것만 남기기',rec:{t:'신문 메모',ph:'제목 · 핵심 한 줄 · 쓸 곳'}},
-  {s:1,n:'한 일 마무리',a:'업무',m:10,p:1,note:'오늘 할 일 확인 · 다운로드 폴더 정리하고 퇴근'},
-  {s:4,n:'코딩 · AI 활용 테스트',a:'성장',m:30,p:3,note:'가장 미루기 쉬운 것 · 미래 투자',rec:R_STUDY},
-  {s:6,n:'제안서',a:'업무',m:60,p:3,rec:{t:'제안서 진행',ph:'어디까지 · 다음 단계'}}
+  {s:1,n:'정보수집',a:'업무',m:20,p:3,note:'정보함에서 고르기 · 입찰 · 신문 함께',rec:R_INFO},
+  {s:0,k:'업무 정리',n:'자잘한 업무 마무리',a:'업무',m:30,p:1,note:'메일 · 파일 · 세부 업무'},
+  {s:1,n:'업무 독서',a:'업무',m:15,p:2,note:'업무에 쓸 책',rec:R_READ},
+  {s:1,k:'한 일 마무리',n:'업무 마무리',a:'업무',m:10,p:1,note:'한 일 확인 · 내일 중요 2개 정하기 · 다운로드 폴더 정리'}
 ];
 const EVENING=[
-  {s:3,n:'영어 듣기',a:'성장',m:10,p:3,note:'퇴근길에'},
-  {s:0,n:'강아지 산책',a:'건강',m:20,p:1,rep:true,rec:R_EX},
-  {s:1,n:'독서',a:'성장',m:20,p:3,note:'최소 5쪽',rec:R_READ},
-  {s:4,n:'자격증 공부',a:'성장',m:30,p:3,note:'하루 중 가장 미루기 쉬운 자리',rec:R_STUDY},
+  {s:1,k:'전문지 구독',n:'전문지 세부 확인',a:'업무',m:20,p:3,note:'오늘 차례 전문지 한 곳을 깊게',rec:{t:'읽은 내용',ph:'제목 · 핵심 한 줄 · 쓸 곳',inbox:'전문지·신문'}},
+  {s:1,k:'독서',n:'저녁 독서',a:'성장',m:20,p:3,note:'최소 5쪽',rec:R_READ},
+  {s:1,n:'저녁 운동',a:'건강',m:20,p:3,rep:true,rec:R_EX},
+  {s:1,k:'자격증 공부',n:'공부',a:'성장',m:60,p:3,note:'직업상담 · 경영지도사',rec:R_STUDY},
   {s:0,n:'묵주기도 5단',a:'신앙',m:20,p:3,pray:true,note:'아이들과 함께'},
-  {s:1,n:'일기쓰기',a:'마음',m:10,p:3,note:'형식 없이 편하게',rec:R_DIARY},
+  {s:1,k:'일기쓰기',n:'일기 · 메모',a:'마음',m:10,p:3,note:'형식 없이 편하게',rec:R_DIARY},
   {s:0,n:'저녁기도',a:'신앙',m:3,p:1,pray:true,note:'아이들과 함께'}
 ];
 const WEEKDAY={아침:MORNING,오전:FORENOON,오후:NOON,저녁:EVENING};
@@ -793,6 +796,7 @@ const REC_PRESET={
   read:{lab:'독서 메모',rec:R_READ},
   study:{lab:'학습 기록',rec:R_STUDY},
   paper:{lab:'신문·기사 메모',rec:{t:'신문 메모',ph:'제목 · 핵심 한 줄 · 쓸 곳'}},
+  info:{lab:'정보수집 (정보함 연결)',rec:R_INFO},
   news:{lab:'뉴스 목록 (제목·요약·링크)',rec:R_NEWS},
   bid:{lab:'입찰 목록 (공고·마감·링크)',rec:R_BID},
   diary:{lab:'일기 (긴 글)',rec:R_DIARY},
@@ -1055,9 +1059,15 @@ let cur=new Date();cur.setHours(0,0,0,0);
 let tab=autoTab(),editing=null,addingBlock=null,lastTap={id:'',t:0},segMode='today';
 
 function autoTab(){const d=new Date(),m=d.getHours()*60+d.getMinutes();
-  if(m<8*60+30)return 0;if(m<11*60+30)return 1;if(m<18*60)return 2;return 3}
+  if(m<10*60)return 0;if(m<12*60+30)return 1;if(m<17*60)return 2;return 3}
+// 루틴을 크게 바꾼 날 이전은 rtHist 에 보관한 그때 루틴으로 (지난 점수 · 월간 현황이 그대로)
+function routineOn(d){
+  const k=dk(d);let h=null;
+  (ST.rtHist||[]).forEach(e=>{if(e&&e.r&&k<e.to&&(!h||e.to<h.to))h=e});
+  return h?h.r:ST.routine;
+}
 function blocksOf(d){
-  const p=(ST.routine&&ST.routine[dayType(d)])||{},o={},w=d.getDay(),key=dk(d),ex=ST.extra[key]||{};
+  const R=routineOn(d),p=(R&&R[dayType(d)])||{},o={},w=d.getDay(),key=dk(d),ex=ST.extra[key]||{};
   BLOCKS.forEach(b=>{
     const base=(p[b.id]||[]).map(x=>({...x,id:w+'-'+b.id+'-'+(x.k||x.n)}));
     const extras=(ex[b.id]||[]).map(x=>({...x,p:2,s:0,extra:true,rec:R_ETC,id:x.id}));
@@ -1131,12 +1141,14 @@ const sheet=document.getElementById('sheet');
 function entRow(e){
   const r=editing.rec,d=document.createElement('div');d.className='ent';
   d.innerHTML=`<div class="eh"><b>항목</b><button type="button">지우기</button></div>
+    ${r.info?`<select class="e-ty" style="margin-bottom:6px">${INFO_ENT.map(t=>`<option>${t}</option>`).join('')}</select>`:''}
     <input type="text" class="e-t" placeholder="${esc(r.ph[0])}">
     <textarea class="e-s" rows="3" placeholder="${esc(r.ph[1])}"></textarea>
     <input type="url" class="e-u" placeholder="${esc(r.ph[2])}">`;
   d.querySelector('.e-t').value=e.t||'';
   d.querySelector('.e-s').value=e.s||'';
   d.querySelector('.e-u').value=e.u||'';
+  if(r.info)d.querySelector('.e-ty').value=e.ty||'뉴스·키워드';
   d.querySelector('button').addEventListener('click',()=>d.remove());
   return d;
 }
@@ -1146,6 +1158,7 @@ function openRec(item){
   document.getElementById('shTitle').textContent=r.t+(has?' 수정':'');
   document.getElementById('shSub').textContent=`${item.n} · ${cur.getMonth()+1}월 ${cur.getDate()}일`;
   const box=document.getElementById('shFields');box.innerHTML='';
+  if(r.info||r.inbox)box.appendChild(infoPanel(k,r.inbox||''));
   if(r.list){
     const list=document.createElement('div');box.appendChild(list);
     const arr=isList(v)?v:[];
@@ -1162,6 +1175,7 @@ function openRec(item){
     });
   }else{
     if(r.t==='독서 메모')box.appendChild(readingPicker(k,item.id));
+    if(r.t==='학습 기록')box.appendChild(studyPicker(k,item.id,item.m));
     const ta=document.createElement('textarea');ta.className='fin';ta.rows=r.rows||6;
     ta.placeholder=r.ph||'';ta.value=typeof v==='string'?v:(Array.isArray(v)?v.filter(Boolean).join('\n'):'');
     box.appendChild(ta);
@@ -1178,23 +1192,24 @@ document.getElementById('shSave').addEventListener('click',()=>{
   const k=dk(cur),r=editing.rec,box=document.getElementById('shFields');
   let v,has;
   if(r.list){
-    v=[...box.querySelectorAll('.ent')].map(d=>({
-      t:d.querySelector('.e-t').value.trim(),
-      s:d.querySelector('.e-s').value.trim(),
-      u:d.querySelector('.e-u').value.trim()})).filter(e=>e.t||e.s||e.u);
-    has=v.length>0;
+    v=[...box.querySelectorAll('.ent')].map(d=>{
+      const e={t:d.querySelector('.e-t').value.trim(),s:d.querySelector('.e-s').value.trim(),u:d.querySelector('.e-u').value.trim()};
+      if(r.info)e.ty=d.querySelector('.e-ty').value;
+      return e}).filter(e=>e.t||e.s||e.u);
+    has=v.length>0||(r.info&&keptOn(k).length>0);
   }else if(r.f){
     v=[...box.querySelectorAll('.fin')].map(x=>x.value.trim());has=v.some(Boolean);
   }else{const t=box.querySelector('.fin');v=t?t.value.trim():'';has=!!v}
   if(r.t==='독서 메모'){const rd=saveReading(k,editing.id,box);if(rd){has=true;if(!v)v=rd}}
+  if(r.t==='학습 기록'){const sd=saveStudy(k,editing.id,box);if(sd){has=true;if(!v)v=sd}}
   ST.rec[k]=ST.rec[k]||{};
-  if(has){ST.rec[k][editing.id]=v;check(editing.id)}
+  if(has){if(Array.isArray(v)&&!v.length)delete ST.rec[k][editing.id];else ST.rec[k][editing.id]=v;check(editing.id)}
   else{delete ST.rec[k][editing.id];ST.log[k]=doneOf(k).filter(x=>x!==editing.id);setRep(k,editing.id,0)}
   persist();sheet.classList.remove('open');render();
 });
 document.getElementById('shDel').addEventListener('click',()=>{
   if(!editing)return;
-  {const k=dk(cur);if(ST.rdg&&ST.rdg[k])delete ST.rdg[k][editing.id]}
+  {const k=dk(cur);if(ST.rdg&&ST.rdg[k])delete ST.rdg[k][editing.id];if(ST.study&&ST.study[k])delete ST.study[k][editing.id]}
   clearAll(editing.id);sheet.classList.remove('open');
 });
 
@@ -1690,6 +1705,9 @@ function renderMonth(){
     <div class="grp" style="cursor:default">영역별 달성률 <span>기록한 날 기준</span></div>
     <div class="mgrp">${GKEYS.map(g=>{const r=st.M[g]?st.G[g]/st.M[g]:0;
       return `<div class="r"><b style="color:${GC[g]}">${g}</b><span class="t"><i style="width:${Math.round(Math.min(1,r)*100)}%;background:${GC[g]}"></i></span><span class="v">${st.M[g]?Math.round(r*100)+'%':'–'}</span></div>`}).join('')}</div>
+    ${(ST.subjects||[]).length?`<div class="grp" style="cursor:default">공부 <span>이번 달 누적 · 공부한 날</span></div>
+    <div class="mgrp">${(()=>{const from=dk(new Date(y,m,1)),to=dk(new Date(y,m+1,1)),L=ST.subjects.map(x=>({x,t:studySum(x.id,from,to)})),mx=Math.max(60,...L.map(e=>e.t.min));
+      return L.map(({x,t})=>`<div class="r"><b style="color:var(--grow);width:auto;min-width:64px">${esc(x.n)}</b><span class="t"><i style="width:${Math.round(t.min/mx*100)}%;background:var(--grow)"></i></span><span class="v" style="width:auto">${t.min?hm(t.min)+' · '+t.days+'일':'–'}${ddTxt(dday(x.exam))?' · '+ddTxt(dday(x.exam)):''}</span></div>`).join('')})()}</div>`:''}
     <div class="grp" style="cursor:default">월별 현황 <span>목표 달성일 · 평균 달성률</span></div>
     <div class="mlist"></div>
     <button type="button" class="allbtn" id="s15Score" style="width:100%;flex:none;border-style:solid;margin-top:12px">점수 · 목표선 설정</button>`;
@@ -2204,19 +2222,38 @@ const INFO_TY=['입찰','뉴스·키워드','정책·보도자료','전문지·�
 const LENS=['프로그램 사례','이슈·트렌드','통계'];
 const TGTS=['청년·대학','중장년·신중년','외국인','예비창업자'];
 const sheet13=document.getElementById('sheet13');
-let infoCat=null,infoQ='',infoEdit=null,infoLens='전체';
-document.getElementById('newsBtn').addEventListener('click',()=>{infoEdit=null;infoCat=null;renderInfo();sheet13.classList.add('open');sheet13.querySelector('.sin').scrollTop=0});
+let infoCat=null,infoQ='',infoEdit=null,infoLens='전체',inboxTy='';
+function openInfoBox(ty){infoEdit=null;infoCat='새로';inboxTy=ty||'';renderInfo();sheet13.classList.add('open');sheet13.querySelector('.sin').scrollTop=0}
+const keptOn=k=>(ST.info||[]).filter(x=>x.kd===k);
+// 루틴의 정보수집 · 전문지 기록 시트 위쪽 — 정보함으로 가는 길과 오늘 보관한 것
+function infoPanel(k,ty){
+  const w=document.createElement('div');w.className='rdg';
+  const kept=keptOn(k).filter(x=>!ty||x.type===ty),n=(ST.inbox||[]).filter(x=>!ty||(x.type||'뉴스·키워드')===ty).length;
+  w.innerHTML=`${kept.length?`<div class="fl" style="margin-top:0">오늘 정보함에서 보관한 것 ${kept.length}건</div><div class="rp2" style="margin:0 0 9px">${kept.map(x=>'· '+esc(x.t)).join('<br>')}</div>`:''}
+    <div style="display:flex;gap:7px"><button type="button" class="allbtn ib-go" style="flex:1;border-style:solid">정보함${ty?' · '+ty:''} 새로 ${n}건</button>${ty?'':`<a class="allbtn" style="flex:1;border-style:solid;text-align:center;text-decoration:none" href="https://www.g2b.go.kr" target="_blank" rel="noopener">나라장터 입찰</a>`}</div>
+    <p class="rp2">${ty?'오늘 차례 전문지에서 쓸 만한 건 ⭐ 보관하고, 읽은 내용은 아래에 적어주세요.':'쓸 만한 건 정보함에서 ⭐ 보관하면 저절로 체크됩니다. 입찰 · 신문은 아래에 직접 적어도 됩니다.'}</p>`;
+  w.querySelector('.ib-go').addEventListener('click',()=>{sheet.classList.remove('open');openInfoBox(ty)});
+  return w;
+}
+// 정보함에서 보관하면 오늘 루틴의 정보수집(전문지는 전문지 세부 확인)을 체크
+function autoCheckInfo(type){
+  const d=new Date();d.setHours(0,0,0,0);const k=dk(d),bl=blocksOf(d),all=BLOCKS.flatMap(b=>bl[b.id]);
+  const hit=all.filter(x=>x.rec&&x.rec.inbox&&x.rec.inbox===type),list=hit.length?hit:all.filter(x=>x.rec&&x.rec.info);
+  list.forEach(x=>{if(!doneOf(k).includes(x.id))ST.log[k]=doneOf(k).concat([x.id])});
+}
+document.getElementById('newsBtn').addEventListener('click',()=>{infoEdit=null;infoCat=null;inboxTy='';renderInfo();sheet13.classList.add('open');sheet13.querySelector('.sin').scrollTop=0});
 document.getElementById('s13Close').addEventListener('click',()=>{sheet13.classList.remove('open');render()});
 sheet13.addEventListener('click',e=>{if(e.target===sheet13){sheet13.classList.remove('open');render()}});
 function recTypeMap(){
   const m={};
-  Object.values(ST.routine||{}).forEach(day=>Object.values(day||{}).forEach(list=>(list||[]).forEach(x=>{
+  (ST.rtHist||[]).map(e=>e.r).concat([ST.routine]).forEach(R=>Object.values(R||{}).forEach(day=>Object.values(day||{}).forEach(list=>(list||[]).forEach(x=>{
     if(x.rec)m[x.k||x.n]=x.rec.t;
-  })));
+  }))));
   return m;
 }
 function typeOf(key,recT){
   const t=recT||'';
+  if(/정보수집/.test(t)||/정보수집/.test(key))return '뉴스·키워드';
   if(/입찰|공고/.test(t)||/입찰/.test(key))return '입찰';
   if(/뉴스|키워드/.test(t)||/뉴스|키워드/.test(key))return '뉴스·키워드';
   if(/신문|읽은 내용|전문지/.test(t)||/신문|전문지/.test(key))return '전문지·신문';
@@ -2228,7 +2265,7 @@ function collectInfo(){
     Object.keys(ST.rec[day]||{}).forEach(id=>{
       const key=id.split('-').slice(2).join('-'),ty=typeOf(key,rm[key]);if(!ty)return;
       const v=ST.rec[day][id];
-      if(isList(v))v.forEach((e,i)=>{if(e.t||e.s||e.u)out.push({src:'rec',day,id,idx:i,type:ty,t:e.t||'',s:e.s||'',u:e.u||'',star:!!e.star})});
+      if(isList(v))v.forEach((e,i)=>{if(e.t||e.s||e.u)out.push({src:'rec',day,id,idx:i,type:e.ty||ty,t:e.t||'',s:e.s||'',u:e.u||'',star:!!e.star})});
       else if(typeof v==='string'&&v.trim()){
         const ls=v.trim().split('\n'),url=(v.match(/https?:\/\/\S+/)||[''])[0];
         out.push({src:'txt',day,id,type:ty,t:ls[0].replace(url,'').trim()||'(메모)',s:ls.slice(1).join('\n').replace(url,'').trim(),u:url,
@@ -2312,16 +2349,22 @@ function renderInbox(body,sr){
     ST.inboxDone=ST.inboxDone||{};ST.inboxDone[x.id]=Date.now();
     ST.inbox=(ST.inbox||[]).filter(y=>y.id!==x.id);
     if(keep){ST.info=ST.info||[];ST.info.push({id:'i'+Date.now().toString(36),type:x.type||'뉴스·키워드',t:x.t,s:x.s||'',u:x.u||'',
-      star:true,lens:x.lens||'',tg:x.tg||'',src:x.src||'',d:x.d||dk(new Date())})}
+      star:true,lens:x.lens||'',tg:x.tg||'',src:x.src||'',d:x.d||dk(new Date()),kd:dk(new Date())});autoCheckInfo(x.type||'뉴스·키워드')}
     persist();
   };
   const draw=()=>{
     box.innerHTML='';
     let list=(ST.inbox||[]).slice();
+    if(inboxTy){
+      list=list.filter(x=>(x.type||'뉴스·키워드')===inboxTy);
+      const f=document.createElement('div');f.className='pnote';f.style.margin='0 0 10px';
+      f.innerHTML=`${esc(inboxTy)}만 보는 중 · <b style="cursor:pointer;color:var(--grow)">모두 보기</b>`;
+      f.querySelector('b').addEventListener('click',()=>{inboxTy='';draw()});box.appendChild(f);
+    }
     if(infoLens!=='전체')list=list.filter(x=>x.lens===infoLens);
     const q=infoQ.trim().toLowerCase();
     if(q)list=list.filter(x=>(x.t+' '+(x.s||'')+' '+(x.src||'')+' '+(x.q||'')).toLowerCase().indexOf(q)>-1);
-    if(!list.length){box.innerHTML=`<div class="empty">${(ST.inbox||[]).length?'해당하는 정보가 없습니다.':'새로 들어온 정보가 없습니다.<br>매일 아침 자동으로 채워집니다.'}</div>`;return}
+    if(!list.length){box.insertAdjacentHTML('beforeend',`<div class="empty">${(ST.inbox||[]).length?'해당하는 정보가 없습니다.':'새로 들어온 정보가 없습니다.<br>매일 아침 자동으로 채워집니다.'}</div>`);return}
     const hint=document.createElement('p');hint.className='pnote';hint.style.margin='0 0 10px';
     hint.textContent='쓸 만한 건 ⭐ 보관, 아닌 건 버리기. 손대지 않은 건 2주 뒤 자동으로 정리됩니다.';box.appendChild(hint);
     let last=null;
@@ -2391,6 +2434,68 @@ function infoForm(it){
   return f;
 }
 
+/* ---------- 공부 (과목 · 시험일 · 누적 시간) ---------- */
+function dday(ex){if(!/^\d{4}-\d\d-\d\d$/.test(ex||''))return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(ex+'T00:00:00')-t)/864e5)}
+const ddTxt=n=>n==null||n<0?'':n===0?'D-day':'D-'+n;
+const hm=m=>m>=60?`${Math.floor(m/60)}시간${m%60?' '+m%60+'분':''}`:`${m}분`;
+function studySum(sj,from,to){                     // from ≤ 날 < to
+  let min=0,days=0;
+  Object.keys(ST.study||{}).forEach(k=>{if(k<from||k>=to)return;let d=0;
+    Object.values(ST.study[k]||{}).forEach(e=>{if(e&&e.sj===sj){min+=+e.min||0;d=1}});days+=d});
+  return {min,days};
+}
+function lastSubject(id){
+  const ks=Object.keys(ST.study||{}).sort().reverse();
+  for(const k of ks){const e=(ST.study[k]||{})[id];if(e&&e.sj)return e.sj}
+  return '';
+}
+function studyPicker(k,id,m){
+  const w=document.createElement('div');w.className='rdg';
+  const prev=(ST.study[k]||{})[id]||{};
+  w.innerHTML=`<div class="g2" style="margin-top:0"><div><div class="fl" style="margin-top:0">과목</div><select class="sd-s"></select></div>
+    <div><div class="fl" style="margin-top:0">몇 분</div><input type="number" class="sd-m" min="0" inputmode="numeric"></div></div>
+    <p class="rp2"></p>
+    <div class="sd-box" style="display:none"></div>
+    <button type="button" class="sd-ed" style="margin-top:6px;border:0;background:none;padding:0;font:inherit;font-size:11.5px;color:var(--grow);cursor:pointer">과목 · 시험일 관리</button>`;
+  const sel=w.querySelector('.sd-s'),mi=w.querySelector('.sd-m'),hint=w.querySelector('.rp2'),ed=w.querySelector('.sd-box');
+  const fill=v=>{sel.innerHTML=`<option value="">과목 없음</option>`+(ST.subjects||[]).map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('');
+    sel.value=(ST.subjects||[]).some(x=>x.id===v)?v:''};
+  const sync=()=>{const x=(ST.subjects||[]).find(y=>y.id===sel.value);
+    if(!x){hint.textContent='';return}
+    const mon=k.slice(0,8)+'01',t=studySum(x.id,mon,'9999');
+    hint.textContent=[ddTxt(dday(x.exam))?'시험 '+ddTxt(dday(x.exam)):'',`이번 달 ${hm(t.min)} · ${t.days}일`].filter(Boolean).join(' · ')};
+  fill(prev.sj||lastSubject(id));mi.value=prev.min!=null?prev.min:(m||'');sync();
+  sel.addEventListener('change',sync);
+  const drawEd=()=>{
+    ed.innerHTML='';
+    (ST.subjects||[]).forEach(x=>{
+      const r=document.createElement('div');r.className='g2';r.style.marginTop='6px';r.style.gridTemplateColumns='1fr 1fr auto';
+      r.innerHTML=`<input type="text" maxlength="20" placeholder="과목"><input type="date"><button type="button" class="allbtn" style="flex:none;padding:0 10px">삭제</button>`;
+      const [nm,dt]=r.querySelectorAll('input');nm.value=x.n;dt.value=x.exam||'';
+      nm.addEventListener('change',()=>{x.n=nm.value.trim()||x.n;persist();fill(sel.value);sync()});
+      dt.addEventListener('change',()=>{x.exam=dt.value;persist();sync()});
+      r.querySelector('button').addEventListener('click',()=>{if(!confirm(`'${x.n}' 과목을 지울까요? 지난 공부 기록은 남습니다.`))return;
+        ST.subjects=ST.subjects.filter(y=>y!==x);persist();fill(sel.value);sync();drawEd()});
+      ed.appendChild(r);
+    });
+    const add=document.createElement('button');add.type='button';add.className='addent';add.textContent='+ 과목 추가';
+    add.addEventListener('click',()=>{const n=prompt('과목 이름');if(!n||!n.trim())return;
+      const o={id:'sj'+Date.now().toString(36),n:n.trim().slice(0,20),exam:''};ST.subjects=(ST.subjects||[]).concat([o]);persist();fill(o.id);sync();drawEd()});
+    ed.appendChild(add);
+  };
+  w.querySelector('.sd-ed').addEventListener('click',()=>{const on=ed.style.display==='none';ed.style.display=on?'block':'none';if(on)drawEd()});
+  return w;
+}
+function saveStudy(k,id,box){
+  const sel=box.querySelector('.sd-s'),mi=box.querySelector('.sd-m');if(!sel)return '';
+  const sj=sel.value,min=Math.max(0,Math.round(+mi.value||0));
+  ST.study[k]=ST.study[k]||{};
+  if(!sj){delete ST.study[k][id];return ''}
+  ST.study[k][id]={sj,min};
+  const x=(ST.subjects||[]).find(y=>y.id===sj);
+  return `${x?x.n:'공부'} ${hm(min)}`;
+}
+
 /* ---------- 서재 ---------- */
 const BK_ST={r:'읽는 중',d:'완독',x:'중단',w:'읽을 책'};
 const BK_CAT=['소설','일반교양','실무','에세이','자기계발','육아·교육','기타'];
@@ -2400,6 +2505,11 @@ function noteOf(x){
     const r=reading();
     if(r.length){const b=r[0];return `읽는 중 · ${b.t}${b.pg?` · ${b.cur||0}/${b.pg}쪽`:''}${r.length>1?` 외 ${r.length-1}권`:''}`}
     return '📚 을 눌러 읽을 책을 넣어주세요';
+  }
+  if(x.rec&&x.rec.t==='학습 기록'){                 // 가장 가까운 시험 D-day
+    const up=(ST.subjects||[]).map(s=>({s,d:dday(s.exam)})).filter(e=>e.d!=null&&e.d>=0).sort((a,b)=>a.d-b.d);
+    if(up.length&&x.k==='자격증 공부')return up.map(e=>e.s.n+' '+ddTxt(e.d)).join(' · ');   // 공부 칸엔 과목별 D-day
+    if(up.length)return (x.note?x.note+' · ':'')+up[0].s.n+' '+ddTxt(up[0].d);
   }
   return x.note||'';
 }
@@ -2915,7 +3025,8 @@ function normalize(d){
     o.allRead=1;o._dirty=true;
   }
   ['morning','evening','salve'].forEach(k=>{if(!o.prayers[k]&&typeof DEFAULT_PRAYERS!=='undefined'){o.prayers[k]=DEFAULT_PRAYERS[k];o._dirty=true}});
-  if(!o.routine||!o.routine.wd)o.routine=defaultRoutine(o.stage||1);
+  const freshRt=!o.routine||!o.routine.wd;
+  if(freshRt)o.routine=defaultRoutine(o.stage||1);
   if((o.rtVer||0)<1){                              // 주말 오전에 '가톨릭신문 · 매일주보' 추가 (한 번만 — 지우면 다시 안 생김)
     ['sat','sun'].forEach(dt=>{
       const r=o.routine[dt];if(!r)return;
@@ -2924,6 +3035,21 @@ function normalize(d){
     });
     o.rtVer=1;o._dirty=true;
   }
+  if(o.rtVer<2){                                   // 새 하루 흐름 (2026-12) — 평일 루틴 교체 · 중요 업무 하루 2개
+    const td=new Date(),today=td.getFullYear()+'-'+String(td.getMonth()+1).padStart(2,'0')+'-'+String(td.getDate()).padStart(2,'0');
+    if(!freshRt){
+      o.rtHist=(o.rtHist||[]).concat([{to:today,r:JSON.parse(JSON.stringify(o.routine))}]);
+      o.routine.wd=defaultRoutine(6).wd;
+    }
+    if(!freshRt&&typeof SCORE_DEF!=='undefined'){
+      const cf=(o.scoreCfg||[]).slice().sort((a,b)=>a.from<b.from?-1:1);
+      const last=Object.assign({},SCORE_DEF,cf.length?cf[cf.length-1]:{});
+      if(last.goalImp!==2)o.scoreCfg=(o.scoreCfg||[]).filter(e=>e.from!==today).concat([Object.assign(last,{from:today,goalImp:2})]);
+    }
+    o.rtVer=2;o._dirty=true;
+  }
+  if(!Array.isArray(o.subjects)){o.subjects=[{id:'sj1',n:'직업상담사',exam:''},{id:'sj2',n:'경영지도사',exam:''}];o._dirty=true}
+  o.study=o.study||{};
   if(!Array.isArray(o.tpls))o.tpls=defaultTpls();
   if((o.tplVer||1)<TPL_VER){
     const OLD=['제안서 작성','행사 운영 준비','결과보고서','주간 정기 업무'];

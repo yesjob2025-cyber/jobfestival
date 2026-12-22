@@ -195,3 +195,12 @@ test('수집함 비우기 사이 앱이 저장해도 앱 기록이 남음', () =
   assert.deepEqual(plain(env.db.data.log), { '2026-12-21': ['폰에서 체크'] });
   assert.deepEqual(plain(env.db.data.inbox), []);
 });
+
+test('하루에 새로 넣는 건 최대 15건 (오전 정보수집 15분에 고를 양)', () => {
+  let c = 0;   // 검색할 때마다 서로 다른 '청년 취업' 기사 5건씩 — 하루치가 넘치도록
+  const env = createEnv({ data: { inbox: [], inboxDone: {} },
+    fetch: () => [200, rss([0, 1, 2, 3, 4].map(() => { c++; return [`청년 취업 기사 ${c}`, `https://n/${c}`, '매체']; }))] });
+  env.run('wcollectRun()');
+  const n = env.db.data.inbox.length;
+  assert.ok(n > 0 && n <= 15, '들어온 건수: ' + n);
+});

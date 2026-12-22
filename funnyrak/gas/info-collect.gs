@@ -15,7 +15,7 @@
  *       wcollectReset ▶ — '새로 들어온 것'을 모두 비우기 (비운 기사는 다시 들어오지 않음)
  *
  * 매일 구성: 키워드 뉴스 중심 + 전문지는 하루에 한 곳씩 돌아가며(7곳 → 일주일에 한 번씩, 지난 7일치)
- *            + 정책 보도자료
+ *            + 정책 보도자료 — 합쳐서 하루 최대 15건 (오전 정보수집 15분에 고를 만큼)
  * 토 · 일:    위에 더해 연구기관 소식 (지난 7일치 — 한 주 몰아보기)
  * 자동 실행: 7시에 수집하고, 7시 실행이 실패했으면 9시에 한 번 더 시도 (이미 수집한 날은 건너뜀)
  */
@@ -29,7 +29,8 @@ const WCOL = {
   MEDIA_MAX: 10,         // 오늘 차례 전문지에서 최대
   PER_QUERY: 4,          // 검색어 하나당 최대
   INBOX_MAX: 50,         // '새로 들어온 것' 최대
-  QUOTA: { '뉴스·키워드': 30, '전문지·신문': 10, '정책·보도자료': 8, '연구기관': 10 },   // 하루 분류별 자리 (남으면 다른 분류가 채움)
+  DAILY_MAX: 15,         // 하루에 새로 넣는 최대 — 오전 정보수집 15분에 고를 수 있는 양
+  QUOTA: { '뉴스·키워드': 7, '전문지·신문': 4, '정책·보도자료': 2, '연구기관': 5 },   // 하루 분류별 자리 (남으면 다른 분류가 채움)
   INBOX_DAYS: 14,        // 손대지 않은 건 며칠 뒤 정리
   QUERIES: [
     // [검색어, 렌즈, 주제]
@@ -210,7 +211,7 @@ function wcollectRun() {
         fresh.push({ id, d: x.d || today, type: x.type, lens: x.lens, topic: x.topic, tg: wcolTarget_(x.t + ' ' + x.s),
           t: x.t, s: x.s, u: x.u, src: x.src || '', q: x.q || '', at: now });
       });
-      // 검색어끼리 번갈아 줄 세우고 → 분류별로 번갈아 골라 최대 50건 (한쪽이 자리를 다 차지하지 않게)
+      // 검색어끼리 번갈아 줄 세우고 → 분류별로 번갈아 골라 하루 최대 DAILY_MAX 건 (한쪽이 자리를 다 차지하지 않게)
       const byQ = {}, qs = [];
       fresh.forEach(x => { const k = x.q || x.src; if (!byQ[k]) { byQ[k] = []; qs.push(k); } byQ[k].push(x); });
       const mixed = [];
@@ -222,10 +223,10 @@ function wcollectRun() {
         if (groups[k]) pick.push(...groups[k].splice(0, WCOL.QUOTA[k]));
       });
       const rest = Object.keys(groups);                              // 2) 남은 자리는 번갈아 채우기
-      while (pick.length < WCOL.INBOX_MAX && rest.some(k => groups[k].length)) {
-        rest.forEach(k => { if (pick.length < WCOL.INBOX_MAX && groups[k].length) pick.push(groups[k].shift()); });
+      while (pick.length < WCOL.DAILY_MAX && rest.some(k => groups[k].length)) {
+        rest.forEach(k => { if (pick.length < WCOL.DAILY_MAX && groups[k].length) pick.push(groups[k].shift()); });
       }
-      pick.splice(WCOL.INBOX_MAX);
+      pick.splice(WCOL.DAILY_MAX);
       const added = pick.length;
       d.inbox = pick.concat(d.inbox);
       // 정리: 오래된 것 · 50건 넘는 것 (넘치면 오래된 것부터 밀려남)
