@@ -12,7 +12,7 @@ import type { FilterId } from "@/lib/future-card/faces";
 import { loadVideoSegmenter, preloadVision, preparePhoto } from "@/lib/future-card/vision";
 
 const SHOTS = 4;
-const WAIT = 5;
+const WAIT = 10;
 
 export function FourCutBooth() {
   const [shots, setShots] = useState<Shot[]>([]);
@@ -127,7 +127,7 @@ function Shooter(props: {
 
   return (
     <div className="mx-auto max-w-xl">
-      <Title sub={props.shooting ? `${props.shots.length + 1}번째 컷 — 포즈를 바꿔 보세요!` : "버튼을 누르면 5초마다 한 컷씩 네 번 찍혀요"}>
+      <Title sub={props.shooting ? `${props.shots.length + 1}번째 컷 — 포즈를 바꿔 보세요!` : "버튼을 누르면 10초마다 한 컷씩 네 번 찍혀요"}>
         {props.shooting ? `📸 ${Math.min(props.shots.length + 1, SHOTS)} / ${SHOTS}` : "네 컷을 찍어요!"}
       </Title>
       <div className="relative aspect-square overflow-hidden rounded-3xl bg-kdu-navy-deep">
