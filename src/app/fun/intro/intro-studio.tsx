@@ -4,6 +4,7 @@ import { useFunDone } from "@/components/fun/mode";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QrSend } from "@/components/fun/qr-send";
 import { RestartButton, Spinner, Title } from "@/components/fun/ui";
+import { CamLabel, CamNotice } from "@/components/fun/camera-badge";
 import { countdown, useCamera } from "@/components/fun/use-camera";
 import { loadCardAssets } from "@/lib/fun/assets";
 import { FUN } from "@/lib/fun/config";
@@ -304,7 +305,7 @@ function drawVideoFrame(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, 
 }
 
 function Recorder({ script, input, onBack, onDone }: { script: string; input: IntroInput; onBack: () => void; onDone: (b: Blob) => void }) {
-  const { videoRef, stream, ready, error } = useCamera({ facing: "user", audio: true });
+  const { videoRef, stream, ready, error, cam } = useCamera({ facing: "user", audio: true });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const promptRef = useRef<HTMLDivElement>(null);
   const recRef = useRef<MediaRecorder | null>(null);
@@ -364,7 +365,8 @@ function Recorder({ script, input, onBack, onDone }: { script: string; input: In
         {phase === "rec" ? `🔴 녹화 중 ${Math.floor(elapsed)}초` : "🎬 자기소개 촬영"}
       </Title>
       <div className="relative aspect-[3/4] overflow-hidden rounded-3xl bg-kdu-navy-deep">
-        <video ref={videoRef} playsInline muted className="h-full w-full -scale-x-100 object-cover" />
+        <video ref={videoRef} playsInline muted className={`h-full w-full object-cover ${cam.mirrored ? "-scale-x-100" : ""}`} />
+        <CamNotice cam={cam} />
         {/* 프롬프터 — 카메라 가까이(위쪽)에 두어 시선이 카메라를 향하게 */}
         <div className="absolute inset-x-0 top-0 h-[45%] overflow-hidden bg-gradient-to-b from-black/75 via-black/55 to-transparent px-6 pt-5">
           <div
@@ -407,7 +409,11 @@ function Recorder({ script, input, onBack, onDone }: { script: string; input: In
                 {label}
               </button>
             ))}
+            <button type="button" onClick={cam.next} disabled={phase !== "ready"} className="fun-chip-off" aria-label="카메라 전환">
+              🔄 카메라
+            </button>
           </div>
+          <CamLabel cam={cam} />
           <div className="mt-4 grid grid-cols-[auto_1fr] gap-3">
             <button type="button" onClick={onBack} disabled={phase !== "ready"} className="fun-btn-white px-5 py-4 text-xl">
               ← 대본

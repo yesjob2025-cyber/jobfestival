@@ -4,7 +4,8 @@ import { useFunDone } from "@/components/fun/mode";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QrSend } from "@/components/fun/qr-send";
 import { Options, RestartButton, Title } from "@/components/fun/ui";
-import { countdown, snapSquare, useCamera, type Facing } from "@/components/fun/use-camera";
+import { CamLabel, CamNotice } from "@/components/fun/camera-badge";
+import { countdown, snapSquare, useCamera } from "@/components/fun/use-camera";
 import { loadCardAssets } from "@/lib/fun/assets";
 import { BACKS, FOUR_FILTERS, FOUR_H, FOUR_TITLE_TEXT, FOUR_W, FRAMES, paintBack, renderFourCut, type BackId, type FrameId, type Shot } from "@/lib/fun/four-cut";
 import { drawStickers, STICKER_TEXT, STICKERS, hitSticker, stickerExtent, stickerThumb, type Placed } from "@/lib/fun/stickers";
@@ -84,8 +85,8 @@ function Shooter(props: {
   onShot: (s: Shot) => void;
   onCutout: (i: number, c: HTMLCanvasElement | null) => void;
 }) {
-  const [facing, setFacing] = useState<Facing>("user");
-  const { videoRef, ready, error } = useCamera({ facing });
+  const { videoRef, ready, error, cam } = useCamera({ facing: "user" });
+  const mirrored = cam.mirrored;
   const [count, setCount] = useState(0);
   const [flash, setFlash] = useState(false);
 
@@ -115,7 +116,7 @@ function Shooter(props: {
       await countdown(WAIT, setCount);
       const video = videoRef.current;
       if (!video?.videoWidth) break;
-      const original = snapSquare(video, facing === "user", 720);
+      const original = snapSquare(video, mirrored, 720);
       setFlash(true);
       setTimeout(() => setFlash(false), 180);
       props.onShot({ original, cutout: null });
@@ -131,8 +132,9 @@ function Shooter(props: {
         {props.shooting ? `📸 ${Math.min(props.shots.length + 1, SHOTS)} / ${SHOTS}` : "네 컷을 찍어요!"}
       </Title>
       <div className="relative aspect-square overflow-hidden rounded-3xl bg-kdu-navy-deep">
-        <video ref={videoRef} playsInline muted className={`h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`} />
-        {props.back !== "original" && ready && <LiveBack video={videoRef} back={props.back} mirrored={facing === "user"} />}
+        <video ref={videoRef} playsInline muted className={`h-full w-full object-cover ${mirrored ? "-scale-x-100" : ""}`} />
+        {props.back !== "original" && ready && <LiveBack video={videoRef} back={props.back} mirrored={mirrored} />}
+        <CamNotice cam={cam} />
         {props.snow && ready && <LiveSnow />}
         {count > 0 && props.shooting && (
           <div className="absolute inset-0 flex items-center justify-center">
@@ -181,11 +183,12 @@ function Shooter(props: {
           <button type="button" onClick={run} disabled={!ready} className="fun-btn-yellow py-5 text-2xl disabled:opacity-50">
             📸 네컷 촬영 시작
           </button>
-          <button type="button" onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="fun-btn-white px-4 py-4">
+          <button type="button" onClick={cam.next} className="fun-btn-white px-4 py-4" aria-label="카메라 전환">
             🔄 전환
           </button>
         </div>
       )}
+      {!props.shooting && <CamLabel cam={cam} />}
     </div>
   );
 }

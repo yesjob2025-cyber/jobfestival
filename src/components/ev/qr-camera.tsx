@@ -4,23 +4,28 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api } from "./ui";
+import { useCameraSource } from "@/components/fun/camera-source";
+import { CamLabel, CamNotice } from "@/components/fun/camera-badge";
 import type { ScanResult } from "@/lib/ev/service";
 import { STAGE_LABEL, type Stage } from "@/lib/ev/shared";
 
-type Facing = "environment" | "user";
 export type Shown = ScanResult & { at: number };
 
 /** 카메라 QR 읽기 — BarcodeDetector 가 있으면 그걸, 없으면 jsQR */
 export function Camera({ onCode, frameColor, result }: { onCode: (t: string) => void; frameColor: string; result: Shown | null }) {
   const video = useRef<HTMLVideoElement>(null);
-  const [facing, setFacing] = useState<Facing>("environment");
+  // 후면으로 시작 · 웹캠을 꽂으면 그 카메라로 (스캐너는 따로 기억)
+  const cam = useCameraSource("environment", "jf-camera-qr");
+  const { loaded, key, onStream, reset } = cam;
+  const constraint = useRef(cam.video);
+  constraint.current = cam.video;
   const [error, setError] = useState("");
   const [on, setOn] = useState(true);
   const cb = useRef(onCode);
   cb.current = onCode;
 
   useEffect(() => {
-    if (!on) return;
+    if (!on || !loaded) return;
     let stream: MediaStream | undefined;
     let stop = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -28,12 +33,15 @@ export function Camera({ onCode, frameColor, result }: { onCode: (t: string) => 
 
     (async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { ...constraint.current, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       } catch (e) {
+        if (stop) return;
+        if (key.startsWith("d:")) return reset();
         setError((e as DOMException).name === "NotAllowedError" ? "카메라 권한을 허용해 주세요 (주소창 왼쪽 자물쇠 아이콘)" : "카메라를 찾을 수 없어요 — 아래 수동 찾기를 써 주세요");
         return;
       }
       if (stop) return stream.getTracks().forEach((t) => t.stop());
+      onStream(stream);
       const v = video.current!;
       v.srcObject = stream;
       await v.play().catch(() => {});
@@ -78,13 +86,14 @@ export function Camera({ onCode, frameColor, result }: { onCode: (t: string) => 
       clearTimeout(timer);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [facing, on]);
+  }, [key, on, loaded, onStream, reset]);
 
   const tone = result ? (result.ok ? (result.repeat ? "#F2B600" : "#1F9D55") : "#D6334C") : null;
   return (
     <div>
       <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-black">
-        <video ref={video} playsInline muted className={`h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`} />
+        <video ref={video} playsInline muted className={`h-full w-full object-cover ${cam.mirrored ? "-scale-x-100" : ""}`} />
+        <CamNotice cam={cam} />
         {/* 조준 틀 */}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="aspect-square w-[55%] rounded-3xl border-[6px] border-dashed opacity-90" style={{ borderColor: frameColor }} />
@@ -104,13 +113,14 @@ export function Camera({ onCode, frameColor, result }: { onCode: (t: string) => 
         )}
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <button type="button" className="btn-outline" onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}>
+        <button type="button" className="btn-outline" onClick={cam.next}>
           🔄 카메라 전환
         </button>
         <button type="button" className="btn-outline" onClick={() => setOn((o) => !o)}>
           {on ? "⏸ 카메라 끄기" : "▶️ 카메라 켜기"}
         </button>
       </div>
+      <CamLabel cam={cam} />
     </div>
   );
 }

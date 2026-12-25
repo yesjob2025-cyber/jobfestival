@@ -1,18 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useCameraSource, type Facing } from "./camera-source";
 
-export type Facing = "user" | "environment";
+export type { Facing };
 
-/** 카메라(+마이크) 스트림을 video 요소에 연결합니다. 화면을 떠나면 끕니다. */
-/** hd: 손금처럼 잔주름이 중요할 때 더 큰 해상도로 */
-export function useCamera({ facing, audio = false, hd = false }: { facing: Facing; audio?: boolean; hd?: boolean }) {
+/**
+ * 카메라(+마이크) 스트림을 video 요소에 연결합니다. 화면을 떠나면 끕니다.
+ * facing: 처음 켤 카메라 (전환 버튼은 cam.next — 웹캠을 꽂으면 그 카메라도 고를 수 있어요)
+ * hd: 손금처럼 잔주름이 중요할 때 더 큰 해상도로
+ */
+export function useCamera({ facing = "user", audio = false, hd = false }: { facing?: Facing; audio?: boolean; hd?: boolean }) {
+  const cam = useCameraSource(facing);
+  const { loaded, key, onStream, reset } = cam;
+  const constraint = useRef(cam.video);
+  constraint.current = cam.video;
   const videoRef = useRef<HTMLVideoElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (!loaded) return;
     let current: MediaStream | undefined;
     let cancelled = false;
     setReady(false);
@@ -23,11 +32,12 @@ export function useCamera({ facing, audio = false, hd = false }: { facing: Facin
       return;
     }
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: facing, width: { ideal: hd ? 1920 : 1280 }, height: { ideal: hd ? 1440 : 960 } }, audio })
+      .getUserMedia({ video: { ...constraint.current, width: { ideal: hd ? 1920 : 1280 }, height: { ideal: hd ? 1440 : 960 } }, audio })
       .then((s) => {
         if (cancelled) return s.getTracks().forEach((t) => t.stop());
         current = s;
         setStream(s);
+        onStream(s);
         const video = videoRef.current;
         if (!video) return;
         video.srcObject = s;
@@ -40,6 +50,8 @@ export function useCamera({ facing, audio = false, hd = false }: { facing: Facin
       })
       .catch((e: DOMException) => {
         if (cancelled) return;
+        // 기억해 둔 카메라가 없어졌으면 기본 카메라로 다시
+        if (key.startsWith("d:") && (e.name === "OverconstrainedError" || e.name === "NotFoundError" || e.name === "NotReadableError")) return reset();
         setError(
           e.name === "NotAllowedError"
             ? `${audio ? "카메라 · 마이크" : "카메라"} 권한이 거부되었습니다. 주소창의 권한을 허용해 주세요.`
@@ -52,9 +64,9 @@ export function useCamera({ facing, audio = false, hd = false }: { facing: Facin
       current?.getTracks().forEach((t) => t.stop());
       setStream(null);
     };
-  }, [facing, audio, hd]);
+  }, [loaded, key, audio, hd, onStream, reset]);
 
-  return { videoRef, stream, ready, error };
+  return { videoRef, stream, ready, error, cam };
 }
 
 /** 영상 가운데를 정사각형으로 잘라 size×size 캔버스로 (전면 카메라는 거울처럼 뒤집음) */

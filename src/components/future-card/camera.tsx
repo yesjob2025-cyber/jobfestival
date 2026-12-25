@@ -1,17 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { CamLabel, CamNotice } from "@/components/fun/camera-badge";
+import { useCamera } from "@/components/fun/use-camera";
 import { FACE_GUIDE, PHOTO_SIZE } from "@/lib/future-card/faces";
 import { preloadVision } from "@/lib/future-card/vision";
 
-type Facing = "user" | "environment";
-
 /** 1단계 — 카메라 촬영 (카메라가 없으면 사진 파일 선택) */
 export function CameraCapture({ onCapture }: { onCapture: (photo: HTMLCanvasElement) => void }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [facing, setFacing] = useState<Facing>("user");
-  const [ready, setReady] = useState(false);
-  const [error, setError] = useState("");
+  // 전환 버튼은 전면 ↔ 후면, 웹캠을 꽂으면 그 카메라까지 차례로
+  const { videoRef, ready, error, cam } = useCamera({ facing: "user" });
   const [count, setCount] = useState(0);
   const [flash, setFlash] = useState(false);
 
@@ -20,45 +18,7 @@ export function CameraCapture({ onCapture }: { onCapture: (photo: HTMLCanvasElem
     preloadVision().catch(() => {});
   }, []);
 
-  useEffect(() => {
-    let stream: MediaStream | undefined;
-    let cancelled = false;
-    setReady(false);
-    setError("");
-
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setError("이 브라우저에서는 카메라를 쓸 수 없습니다. (https 주소인지 확인해 주세요)");
-      return;
-    }
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false })
-      .then((s) => {
-        if (cancelled) return s.getTracks().forEach((t) => t.stop());
-        stream = s;
-        const video = videoRef.current;
-        if (!video) return;
-        video.srcObject = s;
-        video.onloadedmetadata = () => {
-          video.play().catch(() => {});
-          setReady(true);
-        };
-      })
-      .catch((e: DOMException) => {
-        if (cancelled) return;
-        setError(
-          e.name === "NotAllowedError"
-            ? "카메라 권한이 거부되었습니다. 브라우저 주소창의 카메라 권한을 허용해 주세요."
-            : "카메라를 찾을 수 없습니다. 아래 ‘사진 파일 선택’을 이용해 주세요.",
-        );
-      });
-
-    return () => {
-      cancelled = true;
-      stream?.getTracks().forEach((t) => t.stop());
-    };
-  }, [facing]);
-
-  const mirrored = facing === "user";
+  const mirrored = cam.mirrored;
 
   function snap() {
     const video = videoRef.current;
@@ -147,6 +107,7 @@ export function CameraCapture({ onCapture }: { onCapture: (photo: HTMLCanvasElem
             </span>
           </div>
         )}
+        <CamNotice cam={cam} />
         {flash && <div className="absolute inset-0 bg-white" />}
 
         {!ready && !error && (
@@ -167,13 +128,14 @@ export function CameraCapture({ onCapture }: { onCapture: (photo: HTMLCanvasElem
         </button>
         <button
           type="button"
-          onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}
+          onClick={cam.next}
           className="btn-outline py-4"
-          aria-label="전면 · 후면 카메라 전환"
+          aria-label="카메라 전환"
         >
           🔄 카메라 전환
         </button>
       </div>
+      <CamLabel cam={cam} />
 
       <label className="btn-outline mt-3 w-full cursor-pointer">
         🖼️ 사진 파일 선택

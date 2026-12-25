@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CamLabel, CamNotice } from "./camera-badge";
 import { countdown, fileToSquare, snapSquare, useCamera, type Facing } from "./use-camera";
 
 /** 촬영 화면의 가이드 모양 */
@@ -32,11 +33,10 @@ export function CameraBox(props: {
   overlay?: React.ReactNode;
 }) {
   const size = props.size ?? 720;
-  const [facing, setFacing] = useState<Facing>(props.defaultFacing ?? "user");
-  const { videoRef, ready, error } = useCamera({ facing, hd: props.hd });
+  const { videoRef, ready, error, cam } = useCamera({ facing: props.defaultFacing ?? "user", hd: props.hd });
   const [count, setCount] = useState(0);
   const [flash, setFlash] = useState(false);
-  const mirrored = facing === "user";
+  const mirrored = cam.mirrored;
 
   async function shoot() {
     if (count) return;
@@ -62,6 +62,7 @@ export function CameraBox(props: {
             <span className="text-[9rem] font-black text-white drop-shadow-lg">{count}</span>
           </div>
         )}
+        <CamNotice cam={cam} />
         {flash && <div className="absolute inset-0 bg-white" />}
         {!ready && !error && (
           <p className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white/80">카메라를 켜는 중…</p>
@@ -77,13 +78,14 @@ export function CameraBox(props: {
         </button>
         <button
           type="button"
-          onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}
+          onClick={cam.next}
           className="fun-btn-white px-4 py-4"
-          aria-label="전면 · 후면 카메라 전환"
+          aria-label="카메라 전환"
         >
           🔄 전환
         </button>
       </div>
+      <CamLabel cam={cam} />
       <label className="fun-btn-white mt-3 w-full cursor-pointer py-3">
         {props.fileLabel ?? "🖼️ 사진 파일 선택"}
         <input
