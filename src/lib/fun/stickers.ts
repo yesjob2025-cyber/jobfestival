@@ -122,6 +122,10 @@ const shine = (ctx: Ctx, x: number, y: number, rx: number, ry: number) => {
 };
 
 export const STICKERS: StickerDef[] = [
+  { id: "merry", name: "Merry Christmas", r: 230, draw: badge("Merry Christmas", "#D62839", "#ffffff", { tilt: -0.06, size: 64 }), text: { bg: "#D62839", fg: "#ffffff" } },
+  { id: "merryko", name: "메리 크리스마스", r: 210, draw: badge("메리 크리스마스", "#1F8A4C", "#ffffff", { tilt: 0.05, size: 62 }), text: { bg: "#1F8A4C", fg: "#ffffff" } },
+  { id: "hohoho", name: "HO HO HO", r: 160, draw: badge("HO HO HO", "#ffffff", "#D62839", { shape: "burst", size: 60 }), text: { bg: "#ffffff", fg: "#D62839" } },
+  { id: "newyear", name: "Happy New Year", r: 230, draw: badge("Happy New Year", "#FFD21E", "#0B2A78", { tilt: 0.06, size: 60 }), text: { bg: "#FFD21E", fg: "#0B2A78" } },
   { id: "chwippo", name: "취뽀!", r: 120, draw: badge("취뽀!", K.pink, "#ffffff", { tilt: -0.12 }), text: { bg: K.pink, fg: "#ffffff" } },
   { id: "pass", name: "합격", r: 110, draw: badge("합격", K.yellow, K.navyDeep, { shape: "burst", size: 80 }), text: { bg: K.yellow, fg: K.navyDeep } },
   { id: "final", name: "최종합격", r: 150, draw: badge("최종합격", K.navy, K.yellow, { tilt: 0.06 }), text: { bg: K.navy, fg: K.yellow } },
@@ -302,6 +306,98 @@ export const STICKERS: StickerDef[] = [
       ctx.fill();
     },
   },
+  {
+    id: "santahat",
+    name: "산타 모자",
+    r: 120,
+    draw: (ctx) => {
+      // 머리에 씌우기 좋게 — 빨간 고깔 + 흰 털 테두리 + 방울
+      const red = ctx.createLinearGradient(-90, -110, 90, 40);
+      red.addColorStop(0, "#F0344A");
+      red.addColorStop(1, "#A50E24");
+      sticker(
+        ctx,
+        () => {
+          ctx.beginPath();
+          ctx.moveTo(-95, 40);
+          ctx.quadraticCurveTo(-70, -80, 30, -110);
+          ctx.quadraticCurveTo(95, -125, 120, -40);
+          ctx.quadraticCurveTo(70, -70, 60, -40);
+          ctx.quadraticCurveTo(75, 0, 95, 40);
+          ctx.closePath();
+        },
+        red,
+      );
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(0,0,0,0.18)";
+      ctx.shadowBlur = 8;
+      roundRect(ctx, -115, 22, 230, 52, 26);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(122, -36, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(200,215,235,0.6)";
+      for (let i = 0; i < 9; i++) {
+        ctx.beginPath();
+        ctx.arc(-95 + i * 24, 48 + (i % 2 ? 8 : -6), 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    },
+  },
+  {
+    id: "antler",
+    name: "루돌프 뿔",
+    r: 130,
+    draw: (ctx) => {
+      // 양쪽 사슴뿔 + 빨간 코
+      const horn = (sx: number) => {
+        ctx.save();
+        ctx.scale(sx, 1);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 34;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        const path = () => {
+          ctx.beginPath();
+          ctx.moveTo(40, 40);
+          ctx.quadraticCurveTo(70, -40, 120, -110);
+          ctx.moveTo(78, -30);
+          ctx.lineTo(140, -50);
+          ctx.moveTo(98, -70);
+          ctx.lineTo(70, -120);
+        };
+        path();
+        ctx.stroke();
+        ctx.strokeStyle = "#8B5A2B";
+        ctx.lineWidth = 18;
+        path();
+        ctx.stroke();
+        ctx.restore();
+      };
+      horn(1);
+      horn(-1);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 70, 34, 0, Math.PI * 2);
+      ctx.fill();
+      const nose = ctx.createRadialGradient(-8, 62, 2, 0, 70, 26);
+      nose.addColorStop(0, "#FF7A7A");
+      nose.addColorStop(1, "#D3122C");
+      ctx.fillStyle = nose;
+      ctx.beginPath();
+      ctx.arc(0, 70, 26, 0, Math.PI * 2);
+      ctx.fill();
+    },
+  },
+  { id: "tree", name: "🎄", r: 95, draw: emoji("🎄") },
+  { id: "santa", name: "🎅", r: 95, draw: emoji("🎅") },
+  { id: "snowman", name: "⛄", r: 95, draw: emoji("⛄") },
+  { id: "gift", name: "🎁", r: 95, draw: emoji("🎁") },
+  { id: "snowflake", name: "❄️", r: 95, draw: emoji("❄️") },
+  { id: "deer", name: "🦌", r: 95, draw: emoji("🦌") },
+  { id: "bell", name: "🔔", r: 95, draw: emoji("🔔") },
+  { id: "sock", name: "🧦", r: 95, draw: emoji("🧦") },
   { id: "party", name: "🎉", r: 95, draw: emoji("🎉") },
   { id: "suit", name: "💼", r: 95, draw: emoji("💼") },
   { id: "grad", name: "🎓", r: 95, draw: emoji("🎓") },
@@ -314,7 +410,7 @@ export const STICKERS: StickerDef[] = [
 const BY_ID = new Map(STICKERS.map((s) => [s.id, s]));
 
 /** 스티커 글자에 쓰는 글꼴을 미리 받을 때 넘길 글자들 */
-export const STICKER_TEXT = "취뽀!합격최종합격Fun Fun꿈은 이루어진다화이팅!KDULOVEHI!";
+export const STICKER_TEXT = "Merry Christmas메리 크리스마스HO HO HOHappy New Year취뽀!합격최종합격Fun Fun꿈은 이루어진다화이팅!KDULOVEHI!";
 
 /** 스티커 실제 크기 (가운데 기준 반폭 · 반높이) — 한 번 그려 보고 기억합니다 */
 const extents = new Map<string, { hw: number; hh: number }>();

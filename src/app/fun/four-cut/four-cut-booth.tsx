@@ -6,7 +6,7 @@ import { QrSend } from "@/components/fun/qr-send";
 import { Options, RestartButton, Title } from "@/components/fun/ui";
 import { countdown, snapSquare, useCamera, type Facing } from "@/components/fun/use-camera";
 import { loadCardAssets } from "@/lib/fun/assets";
-import { BACKS, FOUR_FILTERS, FOUR_H, FOUR_W, FRAMES, paintBack, renderFourCut, type BackId, type FrameId, type Shot } from "@/lib/fun/four-cut";
+import { BACKS, FOUR_FILTERS, FOUR_H, FOUR_TITLE_TEXT, FOUR_W, FRAMES, paintBack, renderFourCut, type BackId, type FrameId, type Shot } from "@/lib/fun/four-cut";
 import { drawStickers, STICKER_TEXT, STICKERS, hitSticker, stickerExtent, stickerThumb, type Placed } from "@/lib/fun/stickers";
 import type { FilterId } from "@/lib/future-card/faces";
 import { loadVideoSegmenter, preloadVision, preparePhoto } from "@/lib/future-card/vision";
@@ -17,7 +17,9 @@ const WAIT = 5;
 export function FourCutBooth() {
   const [shots, setShots] = useState<Shot[]>([]);
   const [shooting, setShooting] = useState(false);
-  const [frame, setFrame] = useState<FrameId>("sky");
+  // 크리스마스 시즌 — 프레임은 크리스마스, 눈 내리기는 켠 채로 시작
+  const [frame, setFrame] = useState<FrameId>("xmas");
+  const [snow, setSnow] = useState(true);
   const [back, setBack] = useState<BackId>("original");
   const [filter, setFilter] = useState<FilterId>("natural");
   const [session, setSession] = useState(0);
@@ -26,7 +28,8 @@ export function FourCutBooth() {
 
   function reset() {
     setShots([]);
-    setFrame("sky");
+    setFrame("xmas");
+    setSnow(true);
     setBack("original");
     setFilter("natural");
     setStickers([]);
@@ -41,6 +44,8 @@ export function FourCutBooth() {
           key={session}
           back={back}
           setBack={setBack}
+          snow={snow}
+          setSnow={setSnow}
           shots={shots}
           shooting={shooting}
           setShooting={setShooting}
@@ -53,6 +58,8 @@ export function FourCutBooth() {
           frame={frame}
           back={back}
           filter={filter}
+          snow={snow}
+          setSnow={setSnow}
           setFrame={setFrame}
           setBack={setBack}
           setFilter={setFilter}
@@ -69,6 +76,8 @@ export function FourCutBooth() {
 function Shooter(props: {
   back: BackId;
   setBack: (b: BackId) => void;
+  snow: boolean;
+  setSnow: (b: boolean) => void;
   shots: Shot[];
   shooting: boolean;
   setShooting: (b: boolean) => void;
@@ -124,6 +133,7 @@ function Shooter(props: {
       <div className="relative aspect-square overflow-hidden rounded-3xl bg-kdu-navy-deep">
         <video ref={videoRef} playsInline muted className={`h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`} />
         {props.back !== "original" && ready && <LiveBack video={videoRef} back={props.back} mirrored={facing === "user"} />}
+        {props.snow && ready && <LiveSnow />}
         {count > 0 && props.shooting && (
           <div className="absolute inset-0 flex items-center justify-center">
             <span className="text-[9rem] font-black text-white drop-shadow-lg">{count}</span>
@@ -135,8 +145,11 @@ function Shooter(props: {
       </div>
 
       <div className="mt-4">
-        <p className="mb-2 font-jua text-lg text-kdu-navy">🌈 배경 꾸미기 — 고르면 화면에 바로 보여요</p>
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="font-jua text-lg text-kdu-navy">🎄 배경 꾸미기 — 고르면 화면에 바로 보여요</p>
+          <SnowToggle snow={props.snow} setSnow={props.setSnow} />
+        </div>
+        <div className="grid grid-cols-5 gap-2">
           {thumbs.map((b) => (
             <button
               key={b.id}
@@ -259,6 +272,64 @@ function LiveBack({ video, back, mirrored }: { video: React.RefObject<HTMLVideoE
   return <canvas ref={canvasRef} width={480} height={480} className="absolute inset-0 h-full w-full" aria-hidden />;
 }
 
+/** 눈 내리기 켜고 끄기 */
+function SnowToggle({ snow, setSnow }: { snow: boolean; setSnow: (b: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={snow}
+      onClick={() => setSnow(!snow)}
+      className={`shrink-0 rounded-full border-2 px-3 py-1.5 text-sm font-extrabold transition ${snow ? "border-kdu-navy bg-kdu-navy text-white" : "border-kdu-navy/30 bg-white text-kdu-navy"}`}
+    >
+      ❄️ 눈 내리기 {snow ? "ON" : "OFF"}
+    </button>
+  );
+}
+
+/** 촬영 화면 위로 눈이 내려요 (사진에는 같은 느낌의 눈이 그려져요) */
+function LiveSnow() {
+  const flakes = useMemo(
+    () =>
+      Array.from({ length: 42 }, (_, i) => {
+        const r = (n: number) => {
+          const v = Math.sin((i + 1) * n * 12.9898) * 43758.5453;
+          return v - Math.floor(v);
+        };
+        return { left: r(1) * 100, size: 4 + r(2) * 8, dur: 5 + r(3) * 6, delay: -r(4) * 10, drift: (r(5) - 0.5) * 40, star: i % 7 === 0 };
+      }),
+    [],
+  );
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+      <style>{`@keyframes jf-snow{from{transform:translate3d(0,-10%,0)}to{transform:translate3d(var(--dx),110cqh,0)}}`}</style>
+      <div className="absolute inset-0" style={{ containerType: "size" }}>
+        {flakes.map((f, i) => (
+          <span
+            key={i}
+            className="absolute top-0 block text-white"
+            style={
+              {
+                left: `${f.left}%`,
+                width: f.star ? undefined : f.size,
+                height: f.star ? undefined : f.size,
+                fontSize: f.star ? f.size * 2.2 : undefined,
+                lineHeight: 1,
+                borderRadius: "50%",
+                background: f.star ? undefined : "rgba(255,255,255,0.9)",
+                boxShadow: f.star ? undefined : "0 0 6px rgba(255,255,255,0.9)",
+                animation: `jf-snow ${f.dur}s linear ${f.delay}s infinite`,
+                "--dx": `${f.drift}px`,
+              } as React.CSSProperties
+            }
+          >
+            {f.star ? "❄" : null}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function ShotThumb({ canvas }: { canvas: HTMLCanvasElement }) {
   const url = useMemo(() => canvas.toDataURL("image/jpeg", 0.7), [canvas]);
   // eslint-disable-next-line @next/next/no-img-element
@@ -270,6 +341,8 @@ function Editor(props: {
   frame: FrameId;
   back: BackId;
   filter: FilterId;
+  snow: boolean;
+  setSnow: (b: boolean) => void;
   setFrame: (f: FrameId) => void;
   setBack: (b: BackId) => void;
   setFilter: (f: FilterId) => void;
@@ -279,25 +352,25 @@ function Editor(props: {
   onReset: () => void;
 }) {
   useFunDone("four-cut");
-  const { shots, frame, back, filter, stickers } = props;
+  const { shots, frame, back, filter, stickers, snow } = props;
   const [url, setUrl] = useState("");
   const cutoutsReady = shots.every((s) => s.cutout);
-  const key = `${frame}-${back}-${filter}-${cutoutsReady}-${JSON.stringify(stickers)}`;
+  const key = `${frame}-${back}-${filter}-${snow}-${cutoutsReady}-${JSON.stringify(stickers)}`;
 
   useEffect(() => {
     let alive = true;
     // 스티커는 위에 따로 겹쳐 그리므로 바탕은 스티커 없이 (끌 때마다 네 컷을 다시 그리지 않게)
-    loadCardAssets("Fun Fun 네컷" + STICKER_TEXT).then(() => {
-      if (alive) setUrl(renderFourCut(shots, frame, back, filter, 0.5).toDataURL("image/jpeg", 0.85));
+    loadCardAssets(FOUR_TITLE_TEXT + STICKER_TEXT).then(() => {
+      if (alive) setUrl(renderFourCut(shots, frame, back, filter, 0.5, [], snow).toDataURL("image/jpeg", 0.85));
     });
     return () => {
       alive = false;
     };
-  }, [shots, frame, back, filter]);
+  }, [shots, frame, back, filter, snow]);
 
   const getImage = async () => {
-    await loadCardAssets("Fun Fun 네컷" + STICKER_TEXT);
-    return renderFourCut(shots, frame, back, filter, 1, stickers);
+    await loadCardAssets(FOUR_TITLE_TEXT + STICKER_TEXT);
+    return renderFourCut(shots, frame, back, filter, 1, stickers, snow);
   };
 
   return (
@@ -323,6 +396,10 @@ function Editor(props: {
         />
         <Options title="🖼️ 프레임" items={FRAMES} value={frame} onPick={(v) => props.setFrame(v as FrameId)} />
         <Options title="🌈 배경" items={BACKS} value={back} onPick={(v) => props.setBack(v as BackId)} />
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-jua text-xl text-kdu-navy">❄️ 사진 위에 눈</p>
+          <SnowToggle snow={snow} setSnow={props.setSnow} />
+        </div>
         {back !== "original" && !cutoutsReady && <p className="text-sm font-bold text-kdu-sky">배경을 지우는 중이에요… 잠시만요!</p>}
         <Options title="🎨 필터" items={FOUR_FILTERS} value={filter} onPick={(v) => props.setFilter(v as FilterId)} />
         <QrSend kind="image" getImage={getImage} resetKey={key} />
