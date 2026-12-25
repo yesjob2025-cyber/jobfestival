@@ -82,23 +82,27 @@ function wsyncToken_() {
 function wsyncHdr_(tok) { return { apikey: wsyncCfg_().SB_KEY, Authorization: 'Bearer ' + tok.t }; }
 function wsyncGet_() {
   const c = wsyncCfg_(), tok = wsyncToken_();
-  const res = UrlFetchApp.fetch(c.SB_URL + '/rest/v1/plans?select=data&user_id=eq.' + tok.uid,
+  const res = UrlFetchApp.fetch(c.SB_URL + '/rest/v1/plans?select=data,updated_at&user_id=eq.' + tok.uid,
     { headers: wsyncHdr_(tok), muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) throw new Error('불러오기 실패: ' + res.getContentText());
   const rows = JSON.parse(res.getContentText());
   if (!rows.length) throw new Error('앱에 저장된 기록이 없습니다. 앱에서 한 번 로그인해 주세요.');
   const d = rows[0].data || {};
   d.todos = d.todos || []; d.gone = d.gone || {};
+  Object.defineProperty(d, '_at', { value: rows[0].updated_at, enumerable: false });   // 저장 조건용 (JSON 에는 안 들어감)
   return d;
 }
+// 읽은 뒤 앱(폰 · PC)이 먼저 저장했으면 저장하지 않고 false — 다시 읽어서 해야 앱 기록을 덮지 않음
 function wsyncPut_(data) {
   const c = wsyncCfg_(), tok = wsyncToken_();
-  const h = wsyncHdr_(tok); h.Prefer = 'return=minimal';
-  const res = UrlFetchApp.fetch(c.SB_URL + '/rest/v1/plans?user_id=eq.' + tok.uid, {
+  const h = wsyncHdr_(tok); h.Prefer = 'return=representation';
+  const cond = data._at ? '&updated_at=eq.' + encodeURIComponent(data._at) : '';
+  const res = UrlFetchApp.fetch(c.SB_URL + '/rest/v1/plans?select=updated_at&user_id=eq.' + tok.uid + cond, {
     method: 'patch', contentType: 'application/json', headers: h, muteHttpExceptions: true,
     payload: JSON.stringify({ data: data, updated_at: new Date().toISOString() })
   });
   if (res.getResponseCode() >= 300) throw new Error('저장 실패: ' + res.getContentText());
+  return JSON.parse(res.getContentText() || '[]').length > 0;
 }
 
 /* ---------- 앱 → 시트 ---------- */
@@ -174,9 +178,11 @@ function wsyncPush() {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const d = wsyncGet_();
-    if (wsyncApply_(d)) wsyncPut_(d);
-    wsyncWrite_(d, false);
+    for (let i = 0; i < 4; i++) {                    // 그 사이 앱이 저장했으면 다시 읽어 적용
+      const d = wsyncGet_();
+      if (!wsyncApply_(d) || wsyncPut_(d)) { wsyncWrite_(d, false); return; }
+    }
+    throw new Error('앱 저장과 계속 겹쳐 시트 변경을 보내지 못했습니다. 잠시 뒤 메뉴에서 다시 보내 주세요.');
   } finally { lock.releaseLock(); }
 }
 function wsyncApply_(d) {
