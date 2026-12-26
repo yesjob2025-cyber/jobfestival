@@ -51,6 +51,20 @@ export const fourCutTitle = (f: FrameId) => (isXmasFrame(f) ? "Merry Christmas" 
 /** 미리 받아 둘 제목 글자 */
 export const FOUR_TITLE_TEXT = "Fun Fun 네컷Merry Christmas";
 
+/** 글씨 · 장식 보이기와 크기 (size: 1 이 기본, 작을수록 작게) */
+export interface Deco {
+  text: boolean;
+  deco: boolean;
+  size: number;
+}
+export const DEFAULT_DECO: Deco = { text: true, deco: true, size: 1 };
+export const DECO_SIZES = [
+  { id: "0.5", name: "아주 작게" },
+  { id: "0.7", name: "작게" },
+  { id: "0.85", name: "조금 작게" },
+  { id: "1", name: "보통" },
+] as const;
+
 export interface Shot {
   original: HTMLCanvasElement;
   /** 배경을 지운 사진 (아직 처리 중이면 null) */
@@ -60,13 +74,13 @@ export interface Shot {
 const CELL = { w: 520, h: 640, gap: 40, top: 200, left: 60 };
 
 /** 한 칸 그림 — 배경 + 사진(필터 적용) */
-function drawCell(ctx: Ctx, shot: Shot, x: number, y: number, back: BackId, filter: FilterId, snow: boolean, seed: number) {
+function drawCell(ctx: Ctx, shot: Shot, x: number, y: number, back: BackId, filter: FilterId, snow: boolean, seed: number, deco: Deco) {
   const { w, h } = CELL;
   ctx.save();
   roundRect(ctx, x, y, w, h, 18);
   ctx.clip();
   const useCutout = back !== "original" && shot.cutout;
-  if (useCutout) paintBack(ctx, back, x, y, w, h);
+  if (useCutout) paintBack(ctx, back, x, y, w, h, deco);
   const src = applyFilter(useCutout ? shot.cutout! : shot.original, filter, 720);
   // 정사각형 사진을 칸 비율(세로가 긴)로 가운데 맞춰 채움
   const s = src.width;
@@ -268,9 +282,10 @@ function gift(ctx: Ctx, x: number, y: number, w: number, h: number, box: string,
 }
 
 /** 배경 그리기 (네컷 칸 · 촬영 미리 보기 같이 씀) — 같은 배경은 늘 같은 무늬 */
-export function paintBack(ctx: Ctx, back: BackId, x: number, y: number, w: number, h: number) {
+export function paintBack(ctx: Ctx, back: BackId, x: number, y: number, w: number, h: number, deco: Deco = DEFAULT_DECO) {
   if (back === "original") return;
-  const u = Math.min(w, h) / 100; // 무늬 크기 단위
+  const ds = deco.size;
+  const u = (Math.min(w, h) / 100) * ds; // 무늬 크기 단위 (장식 크기에 맞춰)
   const rnd = (n: number) => {
     const v = Math.sin(n * 127.1 + back.length * 31.7) * 43758.5453;
     return v - Math.floor(v);
@@ -296,6 +311,11 @@ export function paintBack(ctx: Ctx, back: BackId, x: number, y: number, w: numbe
   ctx.clip();
   ctx.fillStyle = g;
   ctx.fillRect(x, y, w, h);
+  // 장식 끄기 — 바탕색만
+  if (!deco.deco) {
+    ctx.restore();
+    return;
+  }
 
   if (back === "sky") {
     // 해 + 뭉게구름
@@ -394,8 +414,8 @@ export function paintBack(ctx: Ctx, back: BackId, x: number, y: number, w: numbe
       ctx.fillStyle = b;
       ctx.fillRect(px - r, py - r, r * 2, r * 2);
     }
-    tree(ctx, x + w * 0.1, y + h * 0.9, h * 0.62, 3);
-    tree(ctx, x + w * 0.92, y + h * 0.92, h * 0.5, 7);
+    tree(ctx, x + w * 0.1, y + h * 0.9, h * 0.62 * ds, 3);
+    tree(ctx, x + w * 0.92, y + h * 0.92, h * 0.5 * ds, 7);
     ctx.fillStyle = "#F4F8FF";
     ctx.beginPath();
     ctx.moveTo(x, y + h * 0.88);
@@ -515,7 +535,9 @@ export function renderFourCut(
   scale = 1,
   stickers: Placed[] = [],
   snow = false,
+  deco: Deco = DEFAULT_DECO,
 ): HTMLCanvasElement {
+  const ds = deco.size;
   const canvas = document.createElement("canvas");
   canvas.width = FOUR_W * scale;
   canvas.height = FOUR_H * scale;
@@ -538,9 +560,9 @@ export function renderFourCut(
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, FOUR_W, FOUR_H);
 
-  if (frame === "sky" || frame === "navy") confetti(ctx, "fourcut" + frame, 26, [K.yellow, "#ffffff", K.pink, "#9BE15D"], { x: 0, y: 0, w: FOUR_W, h: 180 });
-  if (frame === "pink") {
-    for (const [x, y] of [[90, 90], [1110, 110], [600, 70], [1100, 1650]]) heart(ctx, x, y, 26, K.pink);
+  if (deco.deco && (frame === "sky" || frame === "navy")) confetti(ctx, "fourcut" + frame, 26, [K.yellow, "#ffffff", K.pink, "#9BE15D"], { x: 0, y: 0, w: FOUR_W, h: 180 });
+  if (deco.deco && frame === "pink") {
+    for (const [x, y] of [[90, 90], [1110, 110], [600, 70], [1100, 1650]]) heart(ctx, x, y, 26 * ds, K.pink);
   }
   if (frame === "film") {
     ctx.fillStyle = "#2c2c33";
@@ -552,7 +574,7 @@ export function renderFourCut(
     }
   }
 
-  if (isXmasFrame(frame)) {
+  if (deco.deco && isXmasFrame(frame)) {
     // 가장자리 눈송이 · 위쪽 전구 줄 · 네 귀퉁이 호랑가시
     const flakeColor = frame === "xwhite" ? "rgba(120,170,230,0.55)" : "rgba(255,255,255,0.5)";
     const rnd = (n: number) => {
@@ -562,28 +584,31 @@ export function renderFourCut(
     for (let i = 0; i < 40; i++) {
       const px = rnd(i) * FOUR_W;
       const py = rnd(i + 50) * FOUR_H;
-      flake(ctx, px, py, 10 + rnd(i + 100) * 18, flakeColor);
+      flake(ctx, px, py, (10 + rnd(i + 100) * 18) * ds, flakeColor);
     }
-    lights(ctx, -20, FOUR_W + 20, 14, 18, 15, frame.length);
-    holly(ctx, 70, 175, 26, -0.5);
-    holly(ctx, FOUR_W - 70, 175, 26, 0.5);
-    holly(ctx, 70, 1560, 22, -2.4);
+    lights(ctx, -20, FOUR_W + 20, 14, 18 * ds, 15 * ds, frame.length);
+    holly(ctx, 70, 175, 26 * ds, -0.5);
+    holly(ctx, FOUR_W - 70, 175, 26 * ds, 0.5);
+    holly(ctx, 70, 1560, 22 * ds, -2.4);
   }
 
-  text(ctx, fourCutTitle(frame), FOUR_W / 2, 140, { size: 92, weight: 700, color: theme.title, align: "center", family: "fun" });
+  // 글씨는 아래쪽 줄을 그대로 두고 크기만 줄여요
+  if (deco.text) text(ctx, fourCutTitle(frame), FOUR_W / 2, 140, { size: 92 * ds, weight: 700, color: theme.title, align: "center", family: "fun" });
 
   shots.slice(0, 4).forEach((shot, i) => {
     const x = CELL.left + (i % 2) * (CELL.w + CELL.gap);
     const y = CELL.top + Math.floor(i / 2) * (CELL.h + CELL.gap);
-    drawCell(ctx, shot, x, y, back, filter, snow, i);
+    drawCell(ctx, shot, x, y, back, filter, snow, i, deco);
   });
 
   const d = new Date();
   const date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
-  text(ctx, FUN.festival, 80, 1640, { size: 56, weight: 700, color: theme.title, family: "fun" });
-  text(ctx, `${FUN.school} · ${date}`, 80, 1712, { size: 38, weight: 700, color: theme.sub });
-  const lion = readyImage(FUN.mascot);
-  if (lion) ctx.drawImage(lion, FOUR_W - 250, 1555, 170, (170 * lion.naturalHeight) / lion.naturalWidth);
+  if (deco.text) {
+    text(ctx, FUN.festival, 80, 1640, { size: 56 * ds, weight: 700, color: theme.title, family: "fun" });
+    text(ctx, `${FUN.school} · ${date}`, 80, 1640 + 72 * ds, { size: 38 * ds, weight: 700, color: theme.sub });
+  }
+  const lion = deco.deco ? readyImage(FUN.mascot) : null;
+  if (lion) ctx.drawImage(lion, FOUR_W - 80 - 170 * ds, 1555, 170 * ds, (170 * ds * lion.naturalHeight) / lion.naturalWidth);
   drawStickers(ctx, stickers);
   return canvas;
 }

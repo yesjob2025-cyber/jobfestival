@@ -7,13 +7,28 @@ import { Options, RestartButton, Title } from "@/components/fun/ui";
 import { CamLabel, CamNotice } from "@/components/fun/camera-badge";
 import { countdown, snapSquare, useCamera } from "@/components/fun/use-camera";
 import { loadCardAssets } from "@/lib/fun/assets";
-import { BACKS, FOUR_FILTERS, FOUR_H, FOUR_TITLE_TEXT, FOUR_W, FRAMES, paintBack, renderFourCut, type BackId, type FrameId, type Shot } from "@/lib/fun/four-cut";
+import {
+  BACKS,
+  DECO_SIZES,
+  DEFAULT_DECO,
+  FOUR_FILTERS,
+  FOUR_H,
+  FOUR_TITLE_TEXT,
+  FOUR_W,
+  FRAMES,
+  paintBack,
+  renderFourCut,
+  type BackId,
+  type Deco,
+  type FrameId,
+  type Shot,
+} from "@/lib/fun/four-cut";
 import { drawStickers, STICKER_TEXT, STICKERS, hitSticker, stickerExtent, stickerThumb, type Placed } from "@/lib/fun/stickers";
 import type { FilterId } from "@/lib/future-card/faces";
 import { loadVideoSegmenter, preloadVision, preparePhoto } from "@/lib/future-card/vision";
 
 const SHOTS = 4;
-const WAIT = 10;
+const WAIT = 5;
 
 export function FourCutBooth() {
   const [shots, setShots] = useState<Shot[]>([]);
@@ -21,6 +36,7 @@ export function FourCutBooth() {
   // 크리스마스 시즌 — 프레임은 크리스마스, 눈 내리기는 켠 채로 시작
   const [frame, setFrame] = useState<FrameId>("xmas");
   const [snow, setSnow] = useState(true);
+  const [deco, setDeco] = useState<Deco>(DEFAULT_DECO);
   const [back, setBack] = useState<BackId>("original");
   const [filter, setFilter] = useState<FilterId>("natural");
   const [session, setSession] = useState(0);
@@ -31,6 +47,7 @@ export function FourCutBooth() {
     setShots([]);
     setFrame("xmas");
     setSnow(true);
+    setDeco(DEFAULT_DECO);
     setBack("original");
     setFilter("natural");
     setStickers([]);
@@ -47,6 +64,7 @@ export function FourCutBooth() {
           setBack={setBack}
           snow={snow}
           setSnow={setSnow}
+          deco={deco}
           shots={shots}
           shooting={shooting}
           setShooting={setShooting}
@@ -61,6 +79,8 @@ export function FourCutBooth() {
           filter={filter}
           snow={snow}
           setSnow={setSnow}
+          deco={deco}
+          setDeco={setDeco}
           setFrame={setFrame}
           setBack={setBack}
           setFilter={setFilter}
@@ -79,6 +99,7 @@ function Shooter(props: {
   setBack: (b: BackId) => void;
   snow: boolean;
   setSnow: (b: boolean) => void;
+  deco: Deco;
   shots: Shot[];
   shooting: boolean;
   setShooting: (b: boolean) => void;
@@ -126,69 +147,76 @@ function Shooter(props: {
     props.setShooting(false);
   }
 
+  // PC 에서는 왼쪽 카메라 · 오른쪽 고르기 (스크롤 없이 한 화면에), 휴대폰에서는 위아래로
   return (
-    <div className="mx-auto max-w-xl">
-      <Title sub={props.shooting ? `${props.shots.length + 1}번째 컷 — 포즈를 바꿔 보세요!` : "버튼을 누르면 10초마다 한 컷씩 네 번 찍혀요"}>
+    <div className="mx-auto max-w-xl md:max-w-5xl">
+      <Title sub={props.shooting ? `${props.shots.length + 1}번째 컷 — 포즈를 바꿔 보세요!` : "버튼을 누르면 5초마다 한 컷씩 네 번 찍혀요"}>
         {props.shooting ? `📸 ${Math.min(props.shots.length + 1, SHOTS)} / ${SHOTS}` : "네 컷을 찍어요!"}
       </Title>
-      <div className="relative aspect-square overflow-hidden rounded-3xl bg-kdu-navy-deep">
-        <video ref={videoRef} playsInline muted className={`h-full w-full object-cover ${mirrored ? "-scale-x-100" : ""}`} />
-        {props.back !== "original" && ready && <LiveBack video={videoRef} back={props.back} mirrored={mirrored} />}
-        <CamNotice cam={cam} />
-        {props.snow && ready && <LiveSnow />}
-        {count > 0 && props.shooting && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-[9rem] font-black text-white drop-shadow-lg">{count}</span>
+      <div className="md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start md:gap-8">
+        <div>
+          <div className="relative aspect-square overflow-hidden rounded-3xl bg-kdu-navy-deep">
+            <video ref={videoRef} playsInline muted className={`h-full w-full object-cover ${mirrored ? "-scale-x-100" : ""}`} />
+            {props.back !== "original" && ready && <LiveBack video={videoRef} back={props.back} mirrored={mirrored} deco={props.deco} />}
+            <CamNotice cam={cam} />
+            {props.snow && ready && <LiveSnow />}
+            {count > 0 && props.shooting && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className="text-[9rem] font-black text-white drop-shadow-lg">{count}</span>
+              </div>
+            )}
+            {flash && <div className="absolute inset-0 bg-white" />}
+            {!ready && !error && <p className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white/80">카메라를 켜는 중…</p>}
+            {error && <p className="absolute inset-0 flex items-center justify-center px-8 text-center text-sm font-bold text-white">{error}</p>}
           </div>
-        )}
-        {flash && <div className="absolute inset-0 bg-white" />}
-        {!ready && !error && <p className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white/80">카메라를 켜는 중…</p>}
-        {error && <p className="absolute inset-0 flex items-center justify-center px-8 text-center text-sm font-bold text-white">{error}</p>}
-      </div>
 
-      <div className="mt-4">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="font-jua text-lg text-kdu-navy">🎄 배경 꾸미기 — 고르면 화면에 바로 보여요</p>
-          <SnowToggle snow={props.snow} setSnow={props.setSnow} />
-        </div>
-        <div className="grid grid-cols-5 gap-2">
-          {thumbs.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              aria-pressed={props.back === b.id}
-              onClick={() => props.setBack(b.id)}
-              className={`overflow-hidden rounded-xl border-[3px] bg-white text-center transition ${props.back === b.id ? "border-kdu-navy shadow-[0_4px_0_#0B2A78]" : "border-transparent"}`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={b.url} alt="" className="aspect-square w-full" />
-              <span className="block truncate px-1 py-1 text-[11px] font-bold text-kdu-navy-deep">
-                {b.emoji} {b.name}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-4 grid grid-cols-4 gap-2">
-        {Array.from({ length: SHOTS }, (_, i) => (
-          <div key={i} className="aspect-square overflow-hidden rounded-xl border-2 border-dashed border-kdu-navy/30 bg-white">
-            {props.shots[i] && <ShotThumb canvas={props.shots[i].original} />}
+          <div className="mt-4 grid grid-cols-4 gap-2">
+            {Array.from({ length: SHOTS }, (_, i) => (
+              <div key={i} className="aspect-square overflow-hidden rounded-xl border-2 border-dashed border-kdu-navy/30 bg-white">
+                {props.shots[i] && <ShotThumb canvas={props.shots[i].original} />}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-
-      {!props.shooting && (
-        <div className="mt-5 grid grid-cols-[1fr_auto] gap-3">
-          <button type="button" onClick={run} disabled={!ready} className="fun-btn-yellow py-5 text-2xl disabled:opacity-50">
-            📸 네컷 촬영 시작
-          </button>
-          <button type="button" onClick={cam.next} className="fun-btn-white px-4 py-4" aria-label="카메라 전환">
-            🔄 전환
-          </button>
         </div>
-      )}
-      {!props.shooting && <CamLabel cam={cam} />}
+
+        <div className="md:sticky md:top-20">
+          <div className="mt-4 md:mt-0">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="font-jua text-lg text-kdu-navy">🎄 배경 꾸미기 — 고르면 화면에 바로 보여요</p>
+              <SnowToggle snow={props.snow} setSnow={props.setSnow} />
+            </div>
+            <div className="grid grid-cols-5 gap-2">
+              {thumbs.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  aria-pressed={props.back === b.id}
+                  onClick={() => props.setBack(b.id)}
+                  className={`overflow-hidden rounded-xl border-[3px] bg-white text-center transition ${props.back === b.id ? "border-kdu-navy shadow-[0_4px_0_#0B2A78]" : "border-transparent"}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={b.url} alt="" className="aspect-square w-full" />
+                  <span className="block truncate px-1 py-1 text-[11px] font-bold text-kdu-navy-deep">
+                    {b.emoji} {b.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {!props.shooting && (
+            <div className="mt-5 grid grid-cols-[1fr_auto] gap-3">
+              <button type="button" onClick={run} disabled={!ready} className="fun-btn-yellow py-5 text-2xl disabled:opacity-50">
+                📸 네컷 촬영 시작
+              </button>
+              <button type="button" onClick={cam.next} className="fun-btn-white px-4 py-4" aria-label="카메라 전환">
+                🔄 전환
+              </button>
+            </div>
+          )}
+          {!props.shooting && <CamLabel cam={cam} />}
+        </div>
+      </div>
     </div>
   );
 }
@@ -197,7 +225,7 @@ function Shooter(props: {
  * 실시간 배경 바꾸기 — 영상에서 사람만 오려 고른 배경 위에 겹쳐 보여 줍니다 (미리 보기용).
  * 찍힌 사진은 따로 더 정밀하게 배경을 지워 네컷에 씁니다.
  */
-function LiveBack({ video, back, mirrored }: { video: React.RefObject<HTMLVideoElement | null>; back: BackId; mirrored: boolean }) {
+function LiveBack({ video, back, mirrored, deco }: { video: React.RefObject<HTMLVideoElement | null>; back: BackId; mirrored: boolean; deco: Deco }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ok, setOk] = useState(true);
 
@@ -211,7 +239,7 @@ function LiveBack({ video, back, mirrored }: { video: React.RefObject<HTMLVideoE
     const maskC = document.createElement("canvas");
     const bg = document.createElement("canvas");
     bg.width = bg.height = S;
-    paintBack(bg.getContext("2d")!, back, 0, 0, S, S);
+    paintBack(bg.getContext("2d")!, back, 0, 0, S, S, deco);
     let last = 0;
 
     loadVideoSegmenter()
@@ -269,7 +297,7 @@ function LiveBack({ video, back, mirrored }: { video: React.RefObject<HTMLVideoE
       stop = true;
       cancelAnimationFrame(raf);
     };
-  }, [video, back, mirrored]);
+  }, [video, back, mirrored, deco]);
 
   if (!ok) return null;
   return <canvas ref={canvasRef} width={480} height={480} className="absolute inset-0 h-full w-full" aria-hidden />;
@@ -298,7 +326,14 @@ function LiveSnow() {
           const v = Math.sin((i + 1) * n * 12.9898) * 43758.5453;
           return v - Math.floor(v);
         };
-        return { left: r(1) * 100, size: 4 + r(2) * 8, dur: 5 + r(3) * 6, delay: -r(4) * 10, drift: (r(5) - 0.5) * 40, star: i % 7 === 0 };
+        return {
+          left: r(1) * 100,
+          size: 4 + r(2) * 8,
+          dur: 5 + r(3) * 6,
+          delay: -r(4) * 10,
+          drift: (r(5) - 0.5) * 40,
+          star: i % 7 === 0,
+        };
       }),
     [],
   );
@@ -346,6 +381,8 @@ function Editor(props: {
   filter: FilterId;
   snow: boolean;
   setSnow: (b: boolean) => void;
+  deco: Deco;
+  setDeco: (d: Deco) => void;
   setFrame: (f: FrameId) => void;
   setBack: (b: BackId) => void;
   setFilter: (f: FilterId) => void;
@@ -355,35 +392,31 @@ function Editor(props: {
   onReset: () => void;
 }) {
   useFunDone("four-cut");
-  const { shots, frame, back, filter, stickers, snow } = props;
+  const { shots, frame, back, filter, stickers, snow, deco } = props;
   const [url, setUrl] = useState("");
   const cutoutsReady = shots.every((s) => s.cutout);
-  const key = `${frame}-${back}-${filter}-${snow}-${cutoutsReady}-${JSON.stringify(stickers)}`;
+  const key = `${frame}-${back}-${filter}-${snow}-${JSON.stringify(deco)}-${cutoutsReady}-${JSON.stringify(stickers)}`;
 
   useEffect(() => {
     let alive = true;
     // 스티커는 위에 따로 겹쳐 그리므로 바탕은 스티커 없이 (끌 때마다 네 컷을 다시 그리지 않게)
     loadCardAssets(FOUR_TITLE_TEXT + STICKER_TEXT).then(() => {
-      if (alive) setUrl(renderFourCut(shots, frame, back, filter, 0.5, [], snow).toDataURL("image/jpeg", 0.85));
+      if (alive) setUrl(renderFourCut(shots, frame, back, filter, 0.5, [], snow, deco).toDataURL("image/jpeg", 0.85));
     });
     return () => {
       alive = false;
     };
-  }, [shots, frame, back, filter, snow]);
+  }, [shots, frame, back, filter, snow, deco]);
 
   const getImage = async () => {
     await loadCardAssets(FOUR_TITLE_TEXT + STICKER_TEXT);
-    return renderFourCut(shots, frame, back, filter, 1, stickers, snow);
+    return renderFourCut(shots, frame, back, filter, 1, stickers, snow, deco);
   };
 
   return (
     <div className="mx-auto grid max-w-5xl items-start gap-8 md:grid-cols-[minmax(0,380px)_1fr]">
       <div className="md:sticky md:top-20">
-        {url ? (
-          <StickerBoard url={url} stickers={stickers} setStickers={props.setStickers} />
-        ) : (
-          <div className="aspect-[2/3] w-full animate-pulse rounded-2xl bg-white" />
-        )}
+        {url ? <StickerBoard url={url} stickers={stickers} setStickers={props.setStickers} /> : <div className="aspect-[2/3] w-full animate-pulse rounded-2xl bg-white" />}
       </div>
       <div className="space-y-6">
         <StickerPicker
@@ -391,13 +424,46 @@ function Editor(props: {
             props.setStickers((prev) => [
               ...prev,
               // 가운데 근처에 조금씩 흩어서
-              { uid: Date.now(), id, x: 600 + ((prev.length * 137) % 400) - 200, y: 820 + ((prev.length * 211) % 500) - 250, scale: 1, rot: 0 },
+              {
+                uid: Date.now(),
+                id,
+                x: 600 + ((prev.length * 137) % 400) - 200,
+                y: 820 + ((prev.length * 211) % 500) - 250,
+                scale: 1,
+                rot: 0,
+              },
             ])
           }
           count={stickers.length}
           onClear={() => props.setStickers([])}
         />
         <Options title="🖼️ 프레임" items={FRAMES} value={frame} onPick={(v) => props.setFrame(v as FrameId)} />
+        <section>
+          <h3 className="mb-2 font-jua text-xl text-kdu-navy">🔠 글씨 · 장식</h3>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" aria-pressed={deco.text} onClick={() => props.setDeco({ ...deco, text: !deco.text })} className={deco.text ? "fun-chip-on" : "fun-chip-off"}>
+              ✏️ 글씨 {deco.text ? "보이기" : "숨김"}
+            </button>
+            <button type="button" aria-pressed={deco.deco} onClick={() => props.setDeco({ ...deco, deco: !deco.deco })} className={deco.deco ? "fun-chip-on" : "fun-chip-off"}>
+              🎄 장식 {deco.deco ? "보이기" : "숨김"}
+            </button>
+          </div>
+          <p className="mb-1 mt-3 text-sm font-bold text-ink-muted">글씨 · 장식 크기</p>
+          <div className="flex flex-wrap gap-2">
+            {DECO_SIZES.map((z) => (
+              <button
+                key={z.id}
+                type="button"
+                aria-pressed={deco.size === Number(z.id)}
+                disabled={!deco.text && !deco.deco}
+                onClick={() => props.setDeco({ ...deco, size: Number(z.id) })}
+                className={`${deco.size === Number(z.id) ? "fun-chip-on" : "fun-chip-off"} disabled:opacity-40`}
+              >
+                {z.name}
+              </button>
+            ))}
+          </div>
+        </section>
         <Options title="🌈 배경" items={BACKS} value={back} onPick={(v) => props.setBack(v as BackId)} />
         <div className="flex items-center justify-between gap-3">
           <p className="font-jua text-xl text-kdu-navy">❄️ 사진 위에 눈</p>
@@ -422,7 +488,15 @@ function StickerPicker({ onAdd, count, onClear }: { onAdd: (id: string) => void;
   const [thumbs, setThumbs] = useState<{ id: string; name: string; url: string }[]>([]);
   useEffect(() => {
     loadCardAssets(STICKER_TEXT)
-      .then(() => setThumbs(STICKERS.filter((s) => !s.text).map((s) => ({ id: s.id, name: s.name, url: stickerThumb(s.id) }))))
+      .then(() =>
+        setThumbs(
+          STICKERS.filter((s) => !s.text).map((s) => ({
+            id: s.id,
+            name: s.name,
+            url: stickerThumb(s.id),
+          })),
+        ),
+      )
       .catch((e) => console.error("sticker thumbs:", e));
   }, []);
   return (
@@ -443,7 +517,11 @@ function StickerPicker({ onAdd, count, onClear }: { onAdd: (id: string) => void;
             type="button"
             onClick={() => onAdd(t.id)}
             className="rounded-full border-2 border-white px-4 py-2 font-jua text-lg shadow-md transition active:scale-95"
-            style={{ background: t.text!.bg, color: t.text!.fg, outline: t.text!.bg === "#ffffff" ? "2px solid #E4457A" : undefined }}
+            style={{
+              background: t.text!.bg,
+              color: t.text!.fg,
+              outline: t.text!.bg === "#ffffff" ? "2px solid #E4457A" : undefined,
+            }}
             aria-label={`${t.name} 스티커 붙이기`}
           >
             {t.name}
@@ -475,7 +553,13 @@ function StickerBoard(props: { url: string; stickers: Placed[]; setStickers: (s:
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [sel, setSel] = useState<number | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const gesture = useRef<{ start: Placed; dist: number; angle: number; cx: number; cy: number } | null>(null);
+  const gesture = useRef<{
+    start: Placed;
+    dist: number;
+    angle: number;
+    cx: number;
+    cy: number;
+  } | null>(null);
   const selected = stickers.find((s) => s.uid === sel) ?? null;
 
   // 새로 붙인 스티커는 바로 고른 상태로
@@ -508,7 +592,10 @@ function StickerBoard(props: { url: string; stickers: Placed[]; setStickers: (s:
 
   const toLocal = (e: React.PointerEvent) => {
     const rect = canvasRef.current!.getBoundingClientRect();
-    return { x: ((e.clientX - rect.left) / rect.width) * FOUR_W, y: ((e.clientY - rect.top) / rect.height) * FOUR_H };
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * FOUR_W,
+      y: ((e.clientY - rect.top) / rect.height) * FOUR_H,
+    };
   };
   const update = (uid: number, patch: Partial<Placed>) => setStickers((prev) => prev.map((s) => (s.uid === uid ? { ...s, ...patch } : s)));
   const clampScale = (v: number) => Math.min(4, Math.max(0.3, v));
@@ -554,7 +641,10 @@ function StickerBoard(props: { url: string; stickers: Placed[]; setStickers: (s:
     const pts = [...pointers.current.values()];
     const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
     const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
-    const patch: Partial<Placed> = { x: g.start.x + cx - g.cx, y: g.start.y + cy - g.cy };
+    const patch: Partial<Placed> = {
+      x: g.start.x + cx - g.cx,
+      y: g.start.y + cy - g.cy,
+    };
     if (pts.length >= 2 && g.dist > 0) {
       const [a, b] = pts;
       patch.scale = clampScale((g.start.scale * Math.hypot(b.x - a.x, b.y - a.y)) / g.dist);
@@ -572,7 +662,9 @@ function StickerBoard(props: { url: string; stickers: Placed[]; setStickers: (s:
 
   function onWheel(e: React.WheelEvent) {
     if (!selected) return;
-    update(selected.uid, { scale: clampScale(selected.scale * (e.deltaY < 0 ? 1.08 : 1 / 1.08)) });
+    update(selected.uid, {
+      scale: clampScale(selected.scale * (e.deltaY < 0 ? 1.08 : 1 / 1.08)),
+    });
   }
 
   const btn = "fun-btn-white px-2 py-2.5 text-base disabled:opacity-40";
