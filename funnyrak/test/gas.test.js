@@ -158,3 +158,49 @@ test('가져오기가 전부 실패하면 오류로 끝나고 수집 시각을 �
   assert.equal(env.puts, 0);
   assert.equal(env.db.data.collectedAt, undefined);
 });
+
+// 앱(폰)이 Apps Script 가 읽은 직후에 저장한 상황: 앱 기록이 덮이면 안 됨
+const appSavesInBetween = env => {
+  env.onGet = () => {
+    const d = JSON.parse(JSON.stringify(env.db.data));
+    d.log = { '2026-12-21': ['폰에서 체크'] };
+    env.db = { data: d, updated_at: 'phone' };
+  };
+};
+
+test('시트 → 앱 보내는 사이 앱이 저장해도 앱 기록이 남음', () => {
+  const env = createEnv({ data: { todos: [{ id: 's1', t: '메일 회신', cat: '업무', lv: '일상', pid: null, done: false, u: 1 }] } });
+  env.sheet('주간업무');
+  env.run('wsyncPull()');
+  env.sheets['주간업무'].grid.find(r => r && r[0] === 's1')[5] = true;
+  appSavesInBetween(env);
+  env.run('wsyncPush()');
+  assert.deepEqual(plain(env.db.data.log), { '2026-12-21': ['폰에서 체크'] });
+  assert.equal(env.db.data.todos.find(t => t.id === 's1').done, true);
+});
+
+test('뉴스 수집 저장 사이 앱이 저장해도 앱 기록이 남음', () => {
+  const env = createEnv({ data: { inbox: [], inboxDone: {} },
+    fetch: () => [200, rss([['대학 취업 프로그램', 'https://n/r', '대학저널']])] });
+  appSavesInBetween(env);
+  assert.equal(env.run('wcollectRun()'), 1);
+  assert.deepEqual(plain(env.db.data.log), { '2026-12-21': ['폰에서 체크'] });
+  assert.equal(env.db.data.inbox.length, 1);
+});
+
+test('수집함 비우기 사이 앱이 저장해도 앱 기록이 남음', () => {
+  const env = createEnv({ data: { inbox: [{ id: 'nA', t: 'a', at: 1 }], inboxDone: {} } });
+  appSavesInBetween(env);
+  env.run('wcollectReset()');
+  assert.deepEqual(plain(env.db.data.log), { '2026-12-21': ['폰에서 체크'] });
+  assert.deepEqual(plain(env.db.data.inbox), []);
+});
+
+test('하루에 새로 넣는 건 최대 15건 (오전 정보수집 15분에 고를 양)', () => {
+  let c = 0;   // 검색할 때마다 서로 다른 '청년 취업' 기사 5건씩 — 하루치가 넘치도록
+  const env = createEnv({ data: { inbox: [], inboxDone: {} },
+    fetch: () => [200, rss([0, 1, 2, 3, 4].map(() => { c++; return [`청년 취업 기사 ${c}`, `https://n/${c}`, '매체']; }))] });
+  env.run('wcollectRun()');
+  const n = env.db.data.inbox.length;
+  assert.ok(n > 0 && n <= 15, '들어온 건수: ' + n);
+});

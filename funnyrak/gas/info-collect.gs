@@ -15,7 +15,7 @@
  *       wcollectReset ▶ — '새로 들어온 것'을 모두 비우기 (비운 기사는 다시 들어오지 않음)
  *
  * 매일 구성: 키워드 뉴스 중심 + 전문지는 하루에 한 곳씩 돌아가며(7곳 → 일주일에 한 번씩, 지난 7일치)
- *            + 정책 보도자료
+ *            + 정책 보도자료 — 합쳐서 하루 최대 15건 (오전 정보수집 15분에 고를 만큼)
  * 토 · 일:    위에 더해 연구기관 소식 (지난 7일치 — 한 주 몰아보기)
  * 자동 실행: 7시에 수집하고, 7시 실행이 실패했으면 9시에 한 번 더 시도 (이미 수집한 날은 건너뜀)
  */
@@ -29,7 +29,8 @@ const WCOL = {
   MEDIA_MAX: 10,         // 오늘 차례 전문지에서 최대
   PER_QUERY: 4,          // 검색어 하나당 최대
   INBOX_MAX: 50,         // '새로 들어온 것' 최대
-  QUOTA: { '뉴스·키워드': 30, '전문지·신문': 10, '정책·보도자료': 8, '연구기관': 10 },   // 하루 분류별 자리 (남으면 다른 분류가 채움)
+  DAILY_MAX: 15,         // 하루에 새로 넣는 최대 — 오전 정보수집 15분에 고를 수 있는 양
+  QUOTA: { '뉴스·키워드': 7, '전문지·신문': 4, '정책·보도자료': 2, '연구기관': 5 },   // 하루 분류별 자리 (남으면 다른 분류가 채움)
   INBOX_DAYS: 14,        // 손대지 않은 건 며칠 뒤 정리
   QUERIES: [
     // [검색어, 렌즈, 주제]
@@ -144,12 +145,16 @@ function wcollectReset() {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    const d = wcolGet_();
-    d.inbox = d.inbox || []; d.inboxDone = d.inboxDone || {};
-    const now = Date.now(), n = d.inbox.length;
-    d.inbox.forEach(x => { d.inboxDone[x.id] = now; });
-    d.inbox = [];
-    wcolPut_(d);
+    let d, n;
+    for (let i = 0; ; i++) {                          // 그 사이 앱이 저장했으면 다시 읽어 비움
+      d = wcolGet_();
+      d.inbox = d.inbox || []; d.inboxDone = d.inboxDone || {};
+      const now = Date.now(); n = d.inbox.length;
+      d.inbox.forEach(x => { d.inboxDone[x.id] = now; });
+      d.inbox = [];
+      if (wcolPut_(d)) break;
+      if (i >= 3) throw new Error('앱 저장과 계속 겹쳤습니다. 잠시 뒤 다시 실행해 주세요.');
+    }
     console.log(`'새로 들어온 것' ${n}건을 비웠습니다. 비운 기사는 다시 들어오지 않습니다.`);
     try { SpreadsheetApp.getActive().toast(`${n}건을 비웠습니다`, '정보 수집', 5); } catch (e) {}
   } finally { lock.releaseLock(); }
@@ -187,53 +192,56 @@ function wcollectRun() {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    const d = wcolGet_();
-    d.inbox = d.inbox || []; d.inboxDone = d.inboxDone || {}; d.info = d.info || [];
-    const seen = new Set();
-    const norm = s => String(s || '').replace(/\s|[\[\]()'"“”‘’…·,.!?-]/g, '').slice(0, 40);
-    d.inbox.forEach(x => { seen.add(x.id); seen.add(norm(x.t)); });
-    Object.keys(d.inboxDone).forEach(k => seen.add(k));
-    d.info.forEach(x => { if (x.u) seen.add(x.u); seen.add(norm(x.t)); });
+    for (let attempt = 0; attempt < 4; attempt++) {   // 그 사이 앱이 저장했으면 다시 읽어 합침
+      const d = wcolGet_();
+      d.inbox = d.inbox || []; d.inboxDone = d.inboxDone || {}; d.info = d.info || [];
+      const seen = new Set();
+      const norm = s => String(s || '').replace(/\s|[\[\]()'"“”‘’…·,.!?-]/g, '').slice(0, 40);
+      d.inbox.forEach(x => { seen.add(x.id); seen.add(norm(x.t)); });
+      Object.keys(d.inboxDone).forEach(k => seen.add(k));
+      d.info.forEach(x => { if (x.u) seen.add(x.u); seen.add(norm(x.t)); });
 
-    const now = Date.now(), today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
-    const fresh = [];
-    got.forEach(x => {
-      const id = 'n' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, x.u || x.t)).slice(0, 12);
-      const key = norm(x.t);
-      if (seen.has(id) || seen.has(key) || seen.has(x.u)) return;
-      seen.add(id); seen.add(key);
-      fresh.push({ id, d: x.d || today, type: x.type, lens: x.lens, topic: x.topic, tg: wcolTarget_(x.t + ' ' + x.s),
-        t: x.t, s: x.s, u: x.u, src: x.src || '', q: x.q || '', at: now });
-    });
-    // 검색어끼리 번갈아 줄 세우고 → 분류별로 번갈아 골라 최대 50건 (한쪽이 자리를 다 차지하지 않게)
-    const byQ = {}, qs = [];
-    fresh.forEach(x => { const k = x.q || x.src; if (!byQ[k]) { byQ[k] = []; qs.push(k); } byQ[k].push(x); });
-    const mixed = [];
-    while (qs.some(k => byQ[k].length)) qs.forEach(k => { if (byQ[k].length) mixed.push(byQ[k].shift()); });
-    const groups = {};
-    mixed.forEach(x => (groups[x.type] = groups[x.type] || []).push(x));
-    const pick = [];
-    Object.keys(WCOL.QUOTA).forEach(k => {                       // 1) 분류별 자리만큼
-      if (groups[k]) pick.push(...groups[k].splice(0, WCOL.QUOTA[k]));
-    });
-    const rest = Object.keys(groups);                              // 2) 남은 자리는 번갈아 채우기
-    while (pick.length < WCOL.INBOX_MAX && rest.some(k => groups[k].length)) {
-      rest.forEach(k => { if (pick.length < WCOL.INBOX_MAX && groups[k].length) pick.push(groups[k].shift()); });
+      const now = Date.now(), today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+      const fresh = [];
+      got.forEach(x => {
+        const id = 'n' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, x.u || x.t)).slice(0, 12);
+        const key = norm(x.t);
+        if (seen.has(id) || seen.has(key) || seen.has(x.u)) return;
+        seen.add(id); seen.add(key);
+        fresh.push({ id, d: x.d || today, type: x.type, lens: x.lens, topic: x.topic, tg: wcolTarget_(x.t + ' ' + x.s),
+          t: x.t, s: x.s, u: x.u, src: x.src || '', q: x.q || '', at: now });
+      });
+      // 검색어끼리 번갈아 줄 세우고 → 분류별로 번갈아 골라 하루 최대 DAILY_MAX 건 (한쪽이 자리를 다 차지하지 않게)
+      const byQ = {}, qs = [];
+      fresh.forEach(x => { const k = x.q || x.src; if (!byQ[k]) { byQ[k] = []; qs.push(k); } byQ[k].push(x); });
+      const mixed = [];
+      while (qs.some(k => byQ[k].length)) qs.forEach(k => { if (byQ[k].length) mixed.push(byQ[k].shift()); });
+      const groups = {};
+      mixed.forEach(x => (groups[x.type] = groups[x.type] || []).push(x));
+      const pick = [];
+      Object.keys(WCOL.QUOTA).forEach(k => {                       // 1) 분류별 자리만큼
+        if (groups[k]) pick.push(...groups[k].splice(0, WCOL.QUOTA[k]));
+      });
+      const rest = Object.keys(groups);                              // 2) 남은 자리는 번갈아 채우기
+      while (pick.length < WCOL.DAILY_MAX && rest.some(k => groups[k].length)) {
+        rest.forEach(k => { if (pick.length < WCOL.DAILY_MAX && groups[k].length) pick.push(groups[k].shift()); });
+      }
+      pick.splice(WCOL.DAILY_MAX);
+      const added = pick.length;
+      d.inbox = pick.concat(d.inbox);
+      // 정리: 오래된 것 · 50건 넘는 것 (넘치면 오래된 것부터 밀려남)
+      const cut = now - WCOL.INBOX_DAYS * 864e5;
+      d.inbox = d.inbox.filter(x => (x.at || 0) > cut);
+      d.inbox.slice(WCOL.INBOX_MAX).forEach(x => { d.inboxDone[x.id] = now; });
+      d.inbox = d.inbox.slice(0, WCOL.INBOX_MAX);
+      const cut2 = now - 45 * 864e5;
+      Object.keys(d.inboxDone).forEach(k => { if (d.inboxDone[k] < cut2) delete d.inboxDone[k]; });
+      d.collectedAt = now;
+      if (!wcolPut_(d)) continue;
+      console.log(`수집 ${got.length}건 · 처음 보는 기사 ${fresh.length}건 중 ${added}건 추가 · 새로 들어온 것 ${d.inbox.length}건 (최대 ${WCOL.INBOX_MAX})`);
+      return added;
     }
-    pick.splice(WCOL.INBOX_MAX);
-    const added = pick.length;
-    d.inbox = pick.concat(d.inbox);
-    // 정리: 오래된 것 · 50건 넘는 것 (넘치면 오래된 것부터 밀려남)
-    const cut = now - WCOL.INBOX_DAYS * 864e5;
-    d.inbox = d.inbox.filter(x => (x.at || 0) > cut);
-    d.inbox.slice(WCOL.INBOX_MAX).forEach(x => { d.inboxDone[x.id] = now; });
-    d.inbox = d.inbox.slice(0, WCOL.INBOX_MAX);
-    const cut2 = now - 45 * 864e5;
-    Object.keys(d.inboxDone).forEach(k => { if (d.inboxDone[k] < cut2) delete d.inboxDone[k]; });
-    d.collectedAt = now;
-    wcolPut_(d);
-    console.log(`수집 ${got.length}건 · 처음 보는 기사 ${fresh.length}건 중 ${added}건 추가 · 새로 들어온 것 ${d.inbox.length}건 (최대 ${WCOL.INBOX_MAX})`);
-    return added;
+    throw new Error('앱 저장과 계속 겹쳐 수집 결과를 저장하지 못했습니다. wcollectRun 을 다시 실행해 주세요.');
   } finally { lock.releaseLock(); }
 }
 
@@ -312,19 +320,24 @@ function wcolToken_() {
 }
 function wcolGet_() {
   const c = wcolCfg_(), tok = wcolToken_();
-  const res = UrlFetchApp.fetch(c.SB_URL + '/rest/v1/plans?select=data&user_id=eq.' + tok.uid,
+  const res = UrlFetchApp.fetch(c.SB_URL + '/rest/v1/plans?select=data,updated_at&user_id=eq.' + tok.uid,
     { headers: { apikey: c.SB_KEY, Authorization: 'Bearer ' + tok.t }, muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) throw new Error('앱 기록 불러오기 실패: ' + res.getContentText());
   const rows = JSON.parse(res.getContentText());
   if (!rows.length) throw new Error('앱에 저장된 기록이 없습니다. 앱에서 한 번 로그인해 주세요.');
-  return rows[0].data || {};
+  const d = rows[0].data || {};
+  Object.defineProperty(d, '_at', { value: rows[0].updated_at, enumerable: false });   // 저장 조건용 (JSON 에는 안 들어감)
+  return d;
 }
+// 읽은 뒤 앱(폰 · PC)이 먼저 저장했으면 저장하지 않고 false — 다시 읽어서 해야 앱 기록을 덮지 않음
 function wcolPut_(data) {
   const c = wcolCfg_(), tok = wcolToken_();
-  const res = UrlFetchApp.fetch(c.SB_URL + '/rest/v1/plans?user_id=eq.' + tok.uid, {
+  const cond = data._at ? '&updated_at=eq.' + encodeURIComponent(data._at) : '';
+  const res = UrlFetchApp.fetch(c.SB_URL + '/rest/v1/plans?select=updated_at&user_id=eq.' + tok.uid + cond, {
     method: 'patch', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { apikey: c.SB_KEY, Authorization: 'Bearer ' + tok.t, Prefer: 'return=minimal' },
+    headers: { apikey: c.SB_KEY, Authorization: 'Bearer ' + tok.t, Prefer: 'return=representation' },
     payload: JSON.stringify({ data: data, updated_at: new Date().toISOString() })
   });
   if (res.getResponseCode() >= 300) throw new Error('앱 저장 실패: ' + res.getContentText());
+  return JSON.parse(res.getContentText() || '[]').length > 0;
 }

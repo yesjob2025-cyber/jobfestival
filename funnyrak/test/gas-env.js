@@ -60,7 +60,7 @@ function xmlEl(el) {
 }
 
 function createEnv({ data = {}, fetch } = {}) {
-  const env = { db: { data: JSON.parse(JSON.stringify(data)) }, puts: 0, logs: [], sheets: {}, triggers: [], urls: [] };
+  const env = { db: { data: JSON.parse(JSON.stringify(data)), updated_at: 't0' }, puts: 0, logs: [], sheets: {}, triggers: [], urls: [] };
   const ss = {
     getSheetByName: n => env.sheets[n] || null,
     insertSheet: n => (env.sheets[n] = makeSheet(n)),
@@ -75,8 +75,15 @@ function createEnv({ data = {}, fetch } = {}) {
       const res = (code, body) => ({ getResponseCode: () => code, getContentText: () => body });
       if (url.startsWith('https://sb.test/auth/')) return res(200, JSON.stringify({ access_token: 't', user: { id: 'u1' }, expires_in: 3600 }));
       if (url.startsWith('https://sb.test/rest/v1/plans')) {
-        if ((opt.method || 'get') === 'patch') { env.db = JSON.parse(opt.payload); env.puts++; return res(204, ''); }
-        return res(200, JSON.stringify([{ data: JSON.parse(JSON.stringify(env.db.data)) }]));
+        if ((opt.method || 'get') === 'patch') {     // updated_at 조건이 있으면 맞을 때만 저장
+          const m = url.match(/[?&]updated_at=eq\.([^&]+)/);
+          if (m && decodeURIComponent(m[1]) !== env.db.updated_at) return res(200, '[]');
+          env.db = JSON.parse(opt.payload); env.puts++;
+          return res(200, JSON.stringify([{ updated_at: env.db.updated_at }]));
+        }
+        const out = res(200, JSON.stringify([{ data: JSON.parse(JSON.stringify(env.db.data)), updated_at: env.db.updated_at }]));
+        if (env.onGet) { const h = env.onGet; env.onGet = null; h(); }   // 읽은 직후 앱이 끼어드는 상황 흉내
+        return out;
       }
       env.urls.push(url);
       if (fetch) return res(...fetch(url));
