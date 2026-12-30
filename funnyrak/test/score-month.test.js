@@ -10,28 +10,29 @@ test('점수 설정 — 오늘부터만 적용되고 지난날 목표는 그대�
     const before = JSON.parse(w.eval(`JSON.stringify((({goal,bonus,full})=>({goal,bonus,full}))(scoreOf(${past})))`));
     w.document.getElementById('s10Score').click();
     const inp = k => w.document.querySelector(`#s14Body [data-k="${k}"]`);
-    inp('goalPct').value = '50'; inp('bonusPct').value = '70'; inp('ptImp').value = '3';
-    inp('goalPct').dispatchEvent(new w.Event('input'));
+    inp('goalPts').value = '25'; inp('bonusPts').value = '40'; inp('ptImp').value = '3';
+    inp('goalPts').dispatchEvent(new w.Event('input'));
     assert.match(w.document.querySelector('#s14Body .scprev').textContent, /목표 \d+점/);
     w.document.querySelector('#s14Body .ok2').click();
     const after = JSON.parse(w.eval(`JSON.stringify((({goal,bonus,full})=>({goal,bonus,full}))(scoreOf(${past})))`));
     assert.deepEqual(after, before, '지난날 점수 기준은 바뀌면 안 됩니다');
     const t = JSON.parse(w.eval('JSON.stringify((({goal,bonus,full})=>({goal,bonus,full}))(scoreOf(new Date())))'));
-    assert.equal(t.goal, Math.round(t.full * 0.5));
-    assert.equal(t.bonus, Math.round(t.full * 0.7));
+    assert.equal(t.goal, 25);
+    assert.equal(t.bonus, 40);
     assert.equal(w.eval('cfgOf(TODAY).ptImp'), 3);
   } finally { w.close(); }
 });
 
-test('점수 설정 — 보상선이 목표선보다 낮으면 저장하지 않음', async () => {
+test('점수 설정 — 보상 점수가 목표 점수보다 낮으면 저장하지 않음', async () => {
   const w = await loadApp(null);
   try {
     w.eval('openScore()');
     const inp = k => w.document.querySelector(`#s14Body [data-k="${k}"]`);
-    inp('goalPct').value = '80'; inp('bonusPct').value = '60';
+    const n0 = w.eval('(ST.scoreCfg||[]).length');
+    inp('goalPts').value = '30'; inp('bonusPts').value = '20';
     w.document.querySelector('#s14Body .ok2').click();
-    assert.equal(w.eval('(ST.scoreCfg||[]).length'), 0);
-    assert.match(w.document.querySelector('#s14Body .scprev').textContent, /보상선은 목표선보다/);
+    assert.equal(w.eval('(ST.scoreCfg||[]).length'), n0);
+    assert.match(w.document.querySelector('#s14Body .scprev').textContent, /보상 점수는 목표 점수보다/);
   } finally { w.close(); }
 });
 
