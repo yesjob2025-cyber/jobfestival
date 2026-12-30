@@ -492,6 +492,10 @@ textarea:focus,input:focus,select:focus{outline:0;border-color:var(--ink);backgr
 .mitem .t{flex:1;height:7px;border-radius:9px;background:#EEF0F2;overflow:hidden}
 .mitem .t i{display:block;height:100%;border-radius:9px}
 .mitem .v{flex:0 0 auto;color:var(--soft);font-variant-numeric:tabular-nums}
+.jcard .rh .go{margin-left:auto;font-size:10.5px;font-weight:600;color:var(--soft);cursor:pointer;border:0;background:none;font-family:inherit;padding:0}
+.jcard .rx{font-size:11.5px;color:var(--soft);margin-top:4px}
+.jday{font-size:12.5px;font-weight:800;margin:16px 0 2px;display:flex;gap:6px;align-items:baseline}
+.jday span{font-size:11px;font-weight:600;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -536,6 +540,7 @@ textarea:focus,input:focus,select:focus{outline:0;border-color:var(--ink);backgr
   <div class="btnrow">
     <button class="allbtn" id="statBtn">영역별 현황</button>
     <button class="allbtn" id="allBtn">오늘 기록</button>
+    <button class="allbtn" id="jrBtn">기록장</button>
     <button class="allbtn" id="newsBtn">정보함</button>
   </div>
   <div class="btnrow">
@@ -599,6 +604,13 @@ textarea:focus,input:focus,select:focus{outline:0;border-color:var(--ink);backgr
   <div class="sin">
     <div class="shead"><h2>월간 현황</h2><button class="x" id="s15Close" aria-label="닫기">×</button></div>
     <div id="s15Body"></div>
+  </div>
+</div>
+<div class="sheet" id="sheet17">
+  <div class="sin">
+    <div class="shead"><h2>기록장</h2><button class="x" id="s17Close" aria-label="닫기">×</button></div>
+    <p class="ssub" id="s17Sub"></p>
+    <div id="s17Body"></div>
   </div>
 </div>
 <div class="sheet" id="sheet16">
@@ -1613,6 +1625,80 @@ function delExtra(blockId,id){
   ST.log[k]=(ST.log[k]||[]).filter(x=>x!==id);
   if(ST.rec[k])delete ST.rec[k][id];
   persist();render();
+}
+
+/* ---------- 기록장 — 모든 영역의 메모를 날짜순으로 ---------- */
+const sheet17=document.getElementById('sheet17');
+let jArea='전체',jQ='',jDays=30;
+document.getElementById('jrBtn').addEventListener('click',()=>{jArea='전체';jQ='';jDays=30;renderJournal();sheet17.classList.add('open');sheet17.querySelector('.sin').scrollTop=0});
+document.getElementById('s17Close').addEventListener('click',()=>sheet17.classList.remove('open'));
+sheet17.addEventListener('click',e=>{if(e.target===sheet17)sheet17.classList.remove('open')});
+function jText(e){                                  // 검색 · 복사용 글
+  const v=e.v,x=e.x;let t='';
+  if(isList(v))t=v.map(y=>[y.ty?'('+y.ty+')':'',y.t,y.s,y.u].filter(Boolean).join(' ')).join('\n');
+  else if(Array.isArray(v))t=((x.rec&&x.rec.f)||[]).map((f,i)=>v[i]?f+': '+v[i]:'').filter(Boolean).join('\n');
+  else t=String(v||'');
+  return [e.extra.join(' · '),t].filter(Boolean).join('\n');
+}
+function journal(){
+  const out=[];
+  Object.keys(ST.rec||{}).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().reverse().forEach(k=>{
+    const d=new Date(k+'T00:00:00'),idx={},day=[];
+    BLOCKS.flatMap(b=>blocksOf(d)[b.id]).forEach(x=>idx[x.id]=x);
+    Object.keys(ST.rec[k]||{}).forEach(id=>{
+      let v=ST.rec[k][id];if(v==null||v===''||(Array.isArray(v)&&!v.filter(Boolean).length))return;
+      const x=idx[id]||{n:String(id).split('-').slice(2).join('-')||'기록',a:'기록'};
+      const extra=[],rd=((ST.rdg||{})[k]||{})[id],sd=((ST.study||{})[k]||{})[id];
+      if(rd){const b=(ST.books||[]).find(y=>y.id===rd.b);if(b)extra.push(`『${b.t}』 ${rd.p}쪽까지`)}
+      if(sd&&sd.sj){const sj=(ST.subjects||[]).find(y=>y.id===sd.sj);extra.push(`${sj?sj.n:'공부'} ${hm(+sd.min||0)}`)}
+      if(typeof v==='string'&&extra.includes(v.trim()))v='';     // 메모 없이 쪽수 · 시간만 남긴 날
+      day.push({k,d,id,x,g:grpOf(x),v,extra});
+    });
+    day.sort((a,b)=>GKEYS.indexOf(a.g)-GKEYS.indexOf(b.g));
+    out.push(...day);
+  });
+  return out;
+}
+function renderJournal(){
+  const body=document.getElementById('s17Body'),all=journal();
+  const cnt={전체:all.length};GKEYS.forEach(g=>cnt[g]=all.filter(e=>e.g===g).length);
+  body.innerHTML=`<div class="marea">${['전체'].concat(GKEYS).map(k=>`<button type="button" data-a="${k}" class="${jArea===k?'on':''}" style="${jArea===k?`background:${k==='전체'?'var(--ink)':GC[k]};border-color:${k==='전체'?'var(--ink)':GC[k]}`:''}">${k} ${cnt[k]}</button>`).join('')}</div>
+    <input type="text" class="lsearch" placeholder="내용 · 항목 · 책 제목 검색">
+    <div class="jlist"></div>`;
+  const sr=body.querySelector('.lsearch'),box=body.querySelector('.jlist');sr.value=jQ;
+  body.querySelectorAll('.marea button').forEach(b=>b.addEventListener('click',()=>{jArea=b.dataset.a;jDays=30;renderJournal()}));
+  let shown=[];
+  const draw=()=>{
+    const q=jQ.trim().toLowerCase();
+    shown=all.filter(e=>(jArea==='전체'||e.g===jArea)&&(!q||(e.x.n+' '+jText(e)).toLowerCase().indexOf(q)>-1));
+    const days=[...new Set(shown.map(e=>e.k))],more=days.length>jDays,keep=new Set(days.slice(0,jDays));
+    document.getElementById('s17Sub').textContent=`${all.length?`기록 ${all.length}건 · ${new Set(all.map(e=>e.k)).size}일`:'아직 기록이 없습니다'} · 항목의 ✎ 로 남긴 메모가 모두 여기에 모입니다`;
+    box.innerHTML='';
+    if(!shown.length){box.innerHTML=`<div class="empty">${all.length?'해당하는 기록이 없습니다.':'항목 오른쪽 ✎ 를 눌러 메모를 남기면<br>여기에 날짜순으로 모입니다.'}</div>`;return}
+    let last=null;
+    shown.filter(e=>keep.has(e.k)).forEach(e=>{
+      if(e.k!==last){last=e.k;const h=document.createElement('div');h.className='jday';
+        h.innerHTML=`${e.d.getFullYear()!==new Date().getFullYear()?e.d.getFullYear()+'년 ':''}${e.d.getMonth()+1}월 ${e.d.getDate()}일 (${DAYS[e.d.getDay()]}) <span>${shown.filter(y=>y.k===e.k).length}건</span>`;box.appendChild(h)}
+      const c=document.createElement('div');c.className='rc jcard';let inner='';
+      if(isList(e.v))inner=e.v.map(y=>lkHTML(Object.assign({},y,{t:(y.ty?'['+y.ty+'] ':'')+(y.t||'')}))).join('');
+      else if(Array.isArray(e.v))inner=((e.x.rec&&e.x.rec.f)||[]).map((f,i)=>e.v[i]?`<div class="rn"><b style="color:var(--ink)">${esc(f)}</b> — ${esc(e.v[i])}</div>`:'').join('');
+      else if(e.v)inner=`<div class="rb">${esc(e.v)}</div>`;
+      c.innerHTML=`<div class="rh"><span style="width:7px;height:7px;border-radius:50%;background:${GC[e.g]};display:inline-block"></span><span style="color:${GC[e.g]}">${e.g}</span> · ${esc(e.x.n)}${e.x.extra?' <span class="exttag">기타</span>':''}<button type="button" class="go">그날로 ›</button></div>
+        ${e.extra.length?`<div class="rx">${esc(e.extra.join(' · '))}</div>`:''}${inner}`;
+      c.querySelector('.go').addEventListener('click',()=>{cur=new Date(e.d);tab=Math.max(0,BLOCKS.findIndex(b=>b.id===e.g));sheet17.classList.remove('open');render()});
+      box.appendChild(c);
+    });
+    if(more){const b=document.createElement('button');b.type='button';b.className='copy';b.textContent=`이전 기록 더 보기 (${days.length-jDays}일 더)`;
+      b.addEventListener('click',()=>{jDays+=30;draw()});box.appendChild(b)}
+    const cp=document.createElement('button');cp.type='button';cp.className='copy';cp.textContent='보이는 기록 복사';
+    cp.addEventListener('click',()=>{
+      const t=shown.filter(e=>keep.has(e.k)).map(e=>`[${e.k}] ${e.g} · ${e.x.n}\n${jText(e)}`).join('\n\n');
+      try{navigator.clipboard.writeText(t);cp.textContent='복사했습니다 ✓';setTimeout(()=>cp.textContent='보이는 기록 복사',1500)}catch(err){}
+    });
+    box.appendChild(cp);
+  };
+  sr.addEventListener('input',()=>{jQ=sr.value;draw()});
+  draw();
 }
 
 /* ---------- 점수 정하기 (점수 칸을 누르면) ---------- */
