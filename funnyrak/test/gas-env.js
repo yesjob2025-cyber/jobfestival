@@ -81,6 +81,8 @@ function createEnv({ data = {}, fetch } = {}) {
           env.db = JSON.parse(opt.payload); env.puts++;
           return res(200, JSON.stringify([{ updated_at: env.db.updated_at }]));
         }
+        if (/select=updated_at&/.test(url)) { env.atGets = (env.atGets || 0) + 1; return res(200, JSON.stringify([{ updated_at: env.db.updated_at }])); }
+        env.fullGets = (env.fullGets || 0) + 1;
         const out = res(200, JSON.stringify([{ data: JSON.parse(JSON.stringify(env.db.data)), updated_at: env.db.updated_at }]));
         if (env.onGet) { const h = env.onGet; env.onGet = null; h(); }   // 읽은 직후 앱이 끼어드는 상황 흉내
         return out;

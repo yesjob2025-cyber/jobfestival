@@ -937,6 +937,11 @@ async function cloudGet(){
   if(error)throw error;
   return data;
 }
+async function cloudAt(){                           // 바뀌었는지만 — 수십 바이트 (전체 기록은 바뀐 때만 받음)
+  const {data,error}=await sb.from('plans').select('updated_at').eq('user_id',uid).maybeSingle();
+  if(error)throw error;
+  return data&&data.updated_at;
+}
 
 /* ----- 여러 기기 동시 사용: 3방향 병합 -----
    base = 이 기기가 마지막으로 서버와 맞춘 상태. 이 기기가 바꾼 것(base→local)과
@@ -3283,6 +3288,7 @@ async function pullTodos(){                         // 다른 기기 · 시트�
   if(!cloud||syncing||Date.now()-lastPull<15000)return;
   lastPull=Date.now();
   try{
+    if(baseAt&&await cloudAt()===baseAt)return;     // 그대로면 기록 전체를 내려받지 않음 (데이터 사용량)
     const row=await cloudGet();
     if(!row||!row.data||(baseAt&&row.updated_at===baseAt))return;
     if(absorb(row)){await Store.save(ST);render();
@@ -3292,7 +3298,7 @@ async function pullTodos(){                         // 다른 기기 · 시트�
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pullTodos()});
 window.addEventListener('focus',pullTodos);
-setInterval(()=>{if(document.visibilityState==='visible')pullTodos()},60000);
+setInterval(()=>{if(document.visibilityState==='visible')pullTodos()},120000);
 async function startCloud(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){gate.classList.add('on');setTimeout(()=>document.getElementById('gId').focus(),100);return}

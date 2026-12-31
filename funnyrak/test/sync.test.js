@@ -120,3 +120,20 @@ test('앱을 닫는 순간 기다리던 저장을 바로 보냄', async () => {
     assert.deepEqual(serverLog(s), ['q']);
   } finally { w.close(); }
 });
+
+test('다른 기기 확인 — 바뀐 게 없으면 기록 전체를 다시 받지 않음 (데이터 사용량)', async () => {
+  const s = createServer();
+  const pc = await device(s), phone = await device(s);
+  try {
+    check(pc, 'a'); await wait(900);
+    phone.eval('lastPull=0'); await phone.eval('pullTodos()'); await wait(100);
+    const g = s.gets;
+    phone.eval('lastPull=0'); await phone.eval('pullTodos()');
+    phone.eval('lastPull=0'); await phone.eval('pullTodos()');
+    assert.equal(s.gets - g, 2, '바뀐 시각만 두 번 확인');
+    assert.equal(s.lastCols, 'updated_at');
+    check(pc, 'b'); await wait(900);
+    phone.eval('lastPull=0'); await phone.eval('pullTodos()'); await wait(100);
+    assert.deepEqual(J(phone, `ST.log['${D}']`).sort(), ['a', 'b']);
+  } finally { pc.close(); phone.close(); }
+});

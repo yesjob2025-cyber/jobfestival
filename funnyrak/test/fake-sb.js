@@ -17,6 +17,8 @@ function createServer(initial) {
       const run = async () => {
         if (f.op === 'select') {
           const out = server.row ? copy(server.row) : null;
+          server.gets = (server.gets || 0) + 1; server.lastCols = f.cols;
+          if (f.cols === 'updated_at') return { data: out && { updated_at: out.updated_at }, error: null };
           if (server.onGet) { const h = server.onGet; server.onGet = null; h(); }
           return { data: out, error: null };
         }
@@ -31,7 +33,7 @@ function createServer(initial) {
         return { data: [{ updated_at: f.vals.updated_at }], error: null };
       };
       Object.assign(f, {
-        select() { return f; },
+        select(c) { if (f.op === 'select') f.cols = c; return f; },
         eq(k, v) { f.filters.push([k, v]); return f; },
         is(k, v) { f.filters.push([k, v]); return f; },
         maybeSingle: run,

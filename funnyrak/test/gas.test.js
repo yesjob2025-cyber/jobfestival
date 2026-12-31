@@ -204,3 +204,15 @@ test('하루에 새로 넣는 건 최대 15건 (오전 정보수집 15분에 고
   const n = env.db.data.inbox.length;
   assert.ok(n > 0 && n <= 15, '들어온 건수: ' + n);
 });
+
+test('wsyncPull — 바뀐 게 없으면 기록 전체를 다시 받지 않음 (데이터 사용량)', () => {
+  const env = createEnv({ data: { todos: [{ id: 's1', t: '메일 회신', cat: '업무', lv: '일상', pid: null, done: false, u: 1 }] } });
+  env.sheet('주간업무');
+  env.run('wsyncPull()'); env.run('wsyncPull()'); env.run('wsyncPull()');
+  assert.equal(env.fullGets, 1, '처음 한 번만 전체를 받아야 합니다');
+  env.db.data.todos.push({ id: 's2', t: '보고서', cat: '업무', lv: '일상', pid: null, done: false, u: 2 });
+  env.db.updated_at = 't1';
+  env.run('wsyncPull()');
+  assert.equal(env.fullGets, 2, '앱에서 바뀌면 다시 받아야 합니다');
+  assert.ok(env.sheets['주간업무'].grid.some(r => r && r[0] === 's2'));
+});
