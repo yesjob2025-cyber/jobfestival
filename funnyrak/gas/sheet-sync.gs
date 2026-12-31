@@ -106,10 +106,25 @@ function wsyncPut_(data) {
 }
 
 /* ---------- 앱 → 시트 ---------- */
+// 5분마다: 먼저 바뀐 시각만 보고(수십 바이트), 그대로면 기록 전체를 받지 않음 — Supabase 데이터 사용량 절약
+function wsyncAt_() {
+  const c = wsyncCfg_(), tok = wsyncToken_();
+  const res = UrlFetchApp.fetch(c.SB_URL + '/rest/v1/plans?select=updated_at&user_id=eq.' + tok.uid,
+    { headers: wsyncHdr_(tok), muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return null;
+  const rows = JSON.parse(res.getContentText());
+  return rows.length ? rows[0].updated_at : null;
+}
 function wsyncPull() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return;
-  try { wsyncWrite_(wsyncGet_(), true); } finally { lock.releaseLock(); }
+  try {
+    const cache = CacheService.getScriptCache(), at = wsyncAt_();
+    if (at && cache.get('wsync_at') === at) return;
+    const d = wsyncGet_();
+    wsyncWrite_(d, true);
+    if (d._at) cache.put('wsync_at', d._at, 21600);
+  } finally { lock.releaseLock(); }
 }
 function wsyncToday_() { return Utilities.formatDate(new Date(), WSYNC.TZ, 'yyyy-MM-dd'); }
 function wsyncIsWork_(t) { return (t.cat || '업무') === '업무'; }
